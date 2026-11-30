@@ -60,13 +60,18 @@ def subscription(status: str = "READY", updatable: str | None = None) -> dict:
 
 def test_ready_but_not_updatable_is_not_ready(securityhub: ModuleType) -> None:
     """The #414 failure: StandardsStatus turns READY while controls are still NOT_READY_FOR_UPDATES."""
-    subscriptions = [subscription("READY", "READY"), subscription("READY", "NOT_READY_FOR_UPDATES")]
+    subscriptions = [subscription("READY", "READY_FOR_UPDATES"), subscription("READY", "NOT_READY_FOR_UPDATES")]
     assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([])) is False
 
 
 def test_ready_and_updatable_is_ready(securityhub: ModuleType) -> None:
-    subscriptions = [subscription("READY", "READY"), subscription("READY", None)]  # field absent on older responses
+    subscriptions = [subscription("READY", "READY_FOR_UPDATES"), subscription("READY", None)]  # field absent on older responses
     assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([])) is True
+
+
+def test_real_api_ready_value_passes_the_gate(securityhub: ModuleType) -> None:
+    """READY_FOR_UPDATES is the value the API returns once updatable (botocore enum: READY_FOR_UPDATES | NOT_READY_FOR_UPDATES)."""
+    assert securityhub.all_standards_in_status([subscription("READY", "READY_FOR_UPDATES")], "READY", FakeSecurityHub([])) is True
 
 
 def test_updatable_only_gates_the_ready_wait(securityhub: ModuleType) -> None:

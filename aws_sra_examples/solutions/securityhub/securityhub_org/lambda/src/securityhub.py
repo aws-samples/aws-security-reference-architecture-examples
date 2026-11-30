@@ -590,7 +590,7 @@ def all_standards_in_status(standards_subscriptions: list, standards_status: str
             )
         if standards_subscription.get("StandardsStatus") != standards_status and standards_subscription.get("StandardsStatus") != "INCOMPLETE":
             return False
-        if standards_status == "READY" and standards_subscription.get("StandardsControlsUpdatable", "READY") != "READY":
+        if standards_status == "READY" and standards_subscription.get("StandardsControlsUpdatable") == "NOT_READY_FOR_UPDATES":
             LOGGER.info(
                 f"standard - {standards_subscription.get('StandardsArn')} :"
                 + f" StandardsControlsUpdatable {standards_subscription.get('StandardsControlsUpdatable')}"
