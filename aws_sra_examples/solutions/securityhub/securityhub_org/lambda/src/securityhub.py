@@ -7,6 +7,7 @@ Version: 1.2
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 """
+
 from __future__ import annotations
 
 import logging
@@ -34,6 +35,8 @@ LOGGER.setLevel(log_level)
 UNEXPECTED = "Unexpected!"
 MAX_RETRY = 5
 SLEEP_SECONDS = 10
+DISABLE_STANDARDS_RETRIES = 6  # BatchDisableStandards retries while subscriptions are NOT_READY_FOR_UPDATES
+DISABLE_STANDARDS_SLEEP_SECONDS = 20
 BATCH_SIZE = 50  # The API model limits Security Hub CreateMembers to 50 accounts per call
 SECURITY_HUB_THROTTLE_PERIOD = 0.2
 BOTO3_CONFIG = Config(retries={"max_attempts": 10, "mode": "standard"})
@@ -364,8 +367,9 @@ def configure_delegated_admin_securityhub(
             sleep(20)
 
         # Manually disable Security Hub default standards in Admin Account
-        batch_disable_standards_response = securityhub_delegated_admin_region_client.batch_disable_standards(
-            StandardsSubscriptionArns=[standard_dict["sbp"]["subscription_arn"], standard_dict["cis"]["subscription_arn"]]
+        batch_disable_standards_response = batch_disable_standards_with_wait(
+            securityhub_delegated_admin_region_client,
+            [standard_dict["sbp"]["subscription_arn"], standard_dict["cis"]["subscription_arn"]],
         )
         api_call_details = {"API_Call": "securityhub:BatchDisableStandards", "API_Response": batch_disable_standards_response}
         LOGGER.info(api_call_details)
@@ -493,6 +497,38 @@ def get_enabled_standards(securityhub_client: SecurityHubClient) -> list:
     return standards_subscriptions
 
 
+def batch_disable_standards_with_wait(securityhub_client: SecurityHubClient, standards_subscription_arns: list) -> dict:
+    """Disable standards, waiting out the NOT_READY_FOR_UPDATES window of freshly enabled subscriptions.
+
+    When Security Hub has just been enabled, its auto-enabled default standards can report
+    StandardsControlsUpdatable NOT_READY_FOR_UPDATES for several minutes, and BatchDisableStandards
+    rejects them with an InvalidInputException during that window, failing fresh deployments (#414).
+
+    Args:
+        securityhub_client: Security Hub boto3 client
+        standards_subscription_arns: standards subscription ARNs to disable
+
+    Returns:
+        BatchDisableStandards response
+
+    Raises:
+        InvalidInputException: for any other invalid input, or when the window outlasts the retries
+    """
+    attempt = 0
+    while True:
+        try:
+            return securityhub_client.batch_disable_standards(StandardsSubscriptionArns=standards_subscription_arns)
+        except securityhub_client.exceptions.InvalidInputException as error:
+            attempt += 1
+            if "NOT_READY_FOR_UPDATES" not in error.response["Error"]["Message"] or attempt > DISABLE_STANDARDS_RETRIES:
+                raise
+            LOGGER.info(
+                f"Standards subscriptions are not ready for updates; retry {attempt} of {DISABLE_STANDARDS_RETRIES}"
+                + f" in {DISABLE_STANDARDS_SLEEP_SECONDS} seconds"
+            )
+            sleep(DISABLE_STANDARDS_SLEEP_SECONDS)
+
+
 def disable_then_enable_standard(securityhub_client: SecurityHubClient, standards_subscription_arn: str, standards_arn: str) -> bool:
     """Disable and then re-enable standard.
 
@@ -506,11 +542,7 @@ def disable_then_enable_standard(securityhub_client: SecurityHubClient, standard
     """
     LOGGER.info("Entered disable_then_enable_standard function...")
     LOGGER.info(f"...disabling {standards_subscription_arn} standard")
-    securityhub_client.batch_disable_standards(
-        StandardsSubscriptionArns=[
-            standards_subscription_arn,
-        ]
-    )
+    batch_disable_standards_with_wait(securityhub_client, [standards_subscription_arn])
     sleep(5)
     standard_enable_retry_sleep = 5
     standard_enable_retry = 0
@@ -555,6 +587,12 @@ def all_standards_in_status(standards_subscriptions: list, standards_status: str
                 securityhub_client, standards_subscription.get("StandardsSubscriptionArn"), standards_subscription.get("StandardsArn")
             )
         if standards_subscription.get("StandardsStatus") != standards_status and standards_subscription.get("StandardsStatus") != "INCOMPLETE":
+            return False
+        if standards_status == "READY" and standards_subscription.get("StandardsControlsUpdatable", "READY") != "READY":
+            LOGGER.info(
+                f"standard - {standards_subscription.get('StandardsArn')} :"
+                + f" StandardsControlsUpdatable {standards_subscription.get('StandardsControlsUpdatable')}"
+            )
             return False
         if incomplete_status_resolved is False:
             return False
@@ -647,7 +685,7 @@ def process_standard(securityhub_client: SecurityHubClient, standards_to_enable:
             else:  # Disable Standard
                 if standard_definition["enabled"]:
                     LOGGER.info(f"Disabling {standard_definition['name']} in Account")
-                    response = securityhub_client.batch_disable_standards(StandardsSubscriptionArns=[standard_definition["subscription_arn"]])
+                    response = batch_disable_standards_with_wait(securityhub_client, [standard_definition["subscription_arn"]])
                     api_call_details = {"API_Call": "securityhub:BatchDisableStandards", "API_Response": response}
                     LOGGER.info(api_call_details)
                     LOGGER.info(f"Disabled {standard_definition['name']} in Account")
