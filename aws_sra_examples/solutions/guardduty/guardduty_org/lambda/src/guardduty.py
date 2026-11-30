@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
-from time import sleep
+from time import monotonic, sleep
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
 
 import boto3
@@ -41,7 +41,8 @@ UNEXPECTED = "Unexpected!"
 MAX_RETRY = 5
 BATCH_SIZE = 50  # GuardDuty member APIs process at most 50 accounts per call; the rest come back as UnprocessedAccounts
 BOTO3_CONFIG = Config(retries={"max_attempts": 10, "mode": "standard"})
-CHECK_ACCT_MEMBER_RETRIES = 10
+CHECK_ACCT_MEMBER_RETRIES = 10  # consecutive list_members polls without progress before giving up
+MAX_CHECK_MEMBER_SECONDS = 300  # overall cap per region, so multi-region deploys stay within the Lambda timeout
 
 try:
     MANAGEMENT_ACCOUNT_SESSION = boto3.Session()
@@ -174,6 +175,11 @@ def process_batch(  # noqa: CFQ002
 def check_members(guardduty_client: GuardDutyClient, detector_id: str, accounts: list) -> list:
     """Check all accounts in the organization are member accounts.
 
+    Member association of newly created accounts is eventually consistent and can take several
+    minutes in a large organization (#415), so polling continues while the number of missing
+    members keeps decreasing. It stops after CHECK_ACCT_MEMBER_RETRIES consecutive polls without
+    progress, or after MAX_CHECK_MEMBER_SECONDS overall, whichever comes first.
+
     Args:
         guardduty_client: boto3 guardduty client
         detector_id: detectorId of the delegated admin account
@@ -183,28 +189,34 @@ def check_members(guardduty_client: GuardDutyClient, detector_id: str, accounts:
         any account in the organization that isn't a member
     """
     LOGGER.info("check_members begin")
-    retries = 0
+    deadline = monotonic() + MAX_CHECK_MEMBER_SECONDS
+    polls_without_progress = 0
+    fewest_missing = len(accounts) + 1
     missing_members: list = []
-    confirmed_members: list = []
-    while retries < CHECK_ACCT_MEMBER_RETRIES:
+    while True:
         confirmed_members = []
-        missing_members = []
         member_paginator = guardduty_client.get_paginator("list_members")
         page_iterator = member_paginator.paginate(DetectorId=detector_id)
         for page in page_iterator:
             for member in page["Members"]:
                 confirmed_members.append(member["AccountId"])
-        for account in accounts:
-            if account["AccountId"] not in confirmed_members:
-                missing_members.append(account)
-        if len(missing_members) > 0:
-            LOGGER.info(f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}")
-            retries += 1
-            LOGGER.info(f"sleep for {SLEEP_SECONDS} retry number {retries}")
-            sleep(SLEEP_SECONDS)
-        else:
+        missing_members = [account for account in accounts if account["AccountId"] not in confirmed_members]
+        if not missing_members:
             LOGGER.info("All accounts in the organization are members")
             break
+        if len(missing_members) < fewest_missing:
+            fewest_missing = len(missing_members)
+            polls_without_progress = 0
+        else:
+            polls_without_progress += 1
+        if polls_without_progress >= CHECK_ACCT_MEMBER_RETRIES or monotonic() >= deadline:
+            LOGGER.info(f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}")
+            break
+        LOGGER.info(
+            f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}; "
+            f"sleep for {SLEEP_SECONDS} ({polls_without_progress} of {CHECK_ACCT_MEMBER_RETRIES} polls without progress)"
+        )
+        sleep(SLEEP_SECONDS)
     LOGGER.info("check_members end")
     return missing_members
 
