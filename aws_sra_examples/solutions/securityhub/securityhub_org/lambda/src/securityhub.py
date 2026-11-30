@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from mypy_boto3_config import ConfigServiceClient
     from mypy_boto3_iam import IAMClient
     from mypy_boto3_securityhub import GetEnabledStandardsPaginator, ListMembersPaginator, ListOrganizationAdminAccountsPaginator, SecurityHubClient
-    from mypy_boto3_securityhub.type_defs import CreateMembersResponseTypeDef, DeleteMembersResponseTypeDef
+    from mypy_boto3_securityhub.type_defs import BatchDisableStandardsResponseTypeDef, CreateMembersResponseTypeDef, DeleteMembersResponseTypeDef
 
 # Setup Default Logger
 LOGGER = logging.getLogger("sra")
@@ -497,7 +497,9 @@ def get_enabled_standards(securityhub_client: SecurityHubClient) -> list:
     return standards_subscriptions
 
 
-def batch_disable_standards_with_wait(securityhub_client: SecurityHubClient, standards_subscription_arns: list) -> dict:
+def batch_disable_standards_with_wait(
+    securityhub_client: SecurityHubClient, standards_subscription_arns: list
+) -> BatchDisableStandardsResponseTypeDef:
     """Disable standards, waiting out the NOT_READY_FOR_UPDATES window of freshly enabled subscriptions.
 
     When Security Hub has just been enabled, its auto-enabled default standards can report
