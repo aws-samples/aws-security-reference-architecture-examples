@@ -1,10 +1,28 @@
 version: 2
 updates:
+  # Weekly, because boto3/botocore/boto3-stubs release almost every day.
+  # Dependabot allows only one entry per ecosystem and directory, so the
+  # schedule covers every root dependency, not just boto. Security updates
+  # ignore this schedule and still open as soon as an advisory is published.
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
     open-pull-requests-limit: 10
+    groups:
+      # One PR per week for the whole AWS SDK family instead of separate
+      # boto3 and boto3-stubs PRs. Major bumps still get their own PR.
+      boto:
+        patterns:
+          - "boto3*"
+          - "botocore*"
+          - "mypy-boto3-*"
+          - "s3transfer"
+          - "types-s3transfer"
+        update-types:
+          - "minor"
+          - "patch"
 
   # The Safety scanner's pin (installed outside the project environment).
   - package-ecosystem: "pip"
