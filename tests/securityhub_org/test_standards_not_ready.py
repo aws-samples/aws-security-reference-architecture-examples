@@ -58,25 +58,22 @@ def subscription(status: str = "READY", updatable: str | None = None) -> dict:
     return item
 
 
-def test_ready_but_not_updatable_is_not_ready(securityhub: ModuleType) -> None:
+def test_ready_but_not_updatable_is_not_ready_for_wait_loops(securityhub: ModuleType) -> None:
     """The #414 failure: StandardsStatus turns READY while controls are still NOT_READY_FOR_UPDATES."""
     subscriptions = [subscription("READY", "READY_FOR_UPDATES"), subscription("READY", "NOT_READY_FOR_UPDATES")]
-    assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([])) is False
+    assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([]), require_updatable=True) is False
 
 
 def test_ready_and_updatable_is_ready(securityhub: ModuleType) -> None:
-    subscriptions = [subscription("READY", "READY_FOR_UPDATES"), subscription("READY", None)]  # field absent on older responses
-    assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([])) is True
-
-
-def test_real_api_ready_value_passes_the_gate(securityhub: ModuleType) -> None:
     """READY_FOR_UPDATES is the value the API returns once updatable (botocore enum: READY_FOR_UPDATES | NOT_READY_FOR_UPDATES)."""
-    assert securityhub.all_standards_in_status([subscription("READY", "READY_FOR_UPDATES")], "READY", FakeSecurityHub([])) is True
+    subscriptions = [subscription("READY", "READY_FOR_UPDATES"), subscription("READY", None)]  # field absent on older responses
+    assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([]), require_updatable=True) is True
 
 
-def test_updatable_only_gates_the_ready_wait(securityhub: ModuleType) -> None:
-    subscriptions = [subscription("DELETING", "NOT_READY_FOR_UPDATES")]
-    assert securityhub.all_standards_in_status(subscriptions, "DELETING", FakeSecurityHub([])) is True
+def test_not_updatable_still_counts_as_ready_when_reading_state(securityhub: ModuleType) -> None:
+    """Without require_updatable, NOT_READY_FOR_UPDATES must not hide an enabled standard (get_current_enabled_standards)."""
+    subscriptions = [subscription("READY", "NOT_READY_FOR_UPDATES")]
+    assert securityhub.all_standards_in_status(subscriptions, "READY", FakeSecurityHub([])) is True
 
 
 def test_batch_disable_retries_through_the_not_ready_window(securityhub: ModuleType) -> None:
@@ -100,3 +97,77 @@ def test_batch_disable_raises_other_invalid_input_immediately(securityhub: Modul
         securityhub.batch_disable_standards_with_wait(client, ["arn:sub/x"])
     assert len(client.calls) == 1
     assert securityhub.sleeps == []
+
+
+class FakeSecurityHubStandards:
+    """Fake for process_standards: enabled-standards pages evolve per call, disables can be rejected.
+
+    `subscription_pages[i]` is returned by the i-th get_enabled_standards call (the last page
+    repeats). `disable_errors[i]` is raised by the i-th batch_disable_standards call (None = succeed).
+    """
+
+    exceptions = SimpleNamespace(InvalidInputException=InvalidInputException, InvalidAccessException=type("InvalidAccessException", (Exception,), {}))
+
+    def __init__(self, subscription_pages: list, disable_errors: list) -> None:
+        self.subscription_pages = subscription_pages
+        self.disable_errors = disable_errors
+        self.get_calls = 0
+        self.disable_calls: list = []
+        self.enable_calls: list = []
+
+    def get_paginator(self, name: str):  # noqa: ANN201
+        assert name == "get_enabled_standards"
+        return self
+
+    def paginate(self):  # noqa: ANN201
+        page = self.subscription_pages[min(self.get_calls, len(self.subscription_pages) - 1)]
+        self.get_calls += 1
+        return [{"StandardsSubscriptions": page}]
+
+    def batch_disable_standards(self, StandardsSubscriptionArns: list) -> dict:  # noqa: N803
+        self.disable_calls.append((StandardsSubscriptionArns, self.get_calls))
+        error = self.disable_errors[min(len(self.disable_calls) - 1, len(self.disable_errors) - 1)]
+        if error is not None:
+            raise error
+        return {"StandardsSubscriptions": []}
+
+    def batch_enable_standards(self, StandardsSubscriptionRequests: list) -> dict:  # noqa: N803
+        self.enable_calls.append(StandardsSubscriptionRequests)
+        return {"StandardsSubscriptions": []}
+
+
+def test_process_standards_disables_while_not_ready_for_updates(securityhub: ModuleType) -> None:
+    """Review scenario on #428: FSBP and CIS just enabled (NOT_READY_FOR_UPDATES), template wants CIS off.
+
+    get_current_enabled_standards runs during the window and must still see CIS as enabled; the
+    wait loop in all_standards_ready holds until READY_FOR_UPDATES; the disable is rejected once
+    by the race and must be retried, not swallowed by process_standard's except branch.
+    """
+    standard_dict = securityhub.get_standard_dictionary("111111111111", "us-east-1", "aws", "1.0.0", "1.2.0", "3.2.1", "5.0.0")
+
+    def sub(standard: str, updatable: str) -> dict:
+        return {
+            "StandardsArn": standard_dict[standard]["standard_arn"],
+            "StandardsSubscriptionArn": standard_dict[standard]["subscription_arn"],
+            "StandardsStatus": "READY",
+            "StandardsControlsUpdatable": updatable,
+        }
+
+    pages = [
+        # get_current_enabled_standards: both standards still NOT_READY_FOR_UPDATES
+        [sub("sbp", "NOT_READY_FOR_UPDATES"), sub("cis", "NOT_READY_FOR_UPDATES")],
+        # all_standards_ready polls: one more NOT_READY poll, then updatable
+        [sub("sbp", "NOT_READY_FOR_UPDATES"), sub("cis", "NOT_READY_FOR_UPDATES")],
+        [sub("sbp", "READY_FOR_UPDATES"), sub("cis", "READY_FOR_UPDATES")],
+    ]
+    client = FakeSecurityHubStandards(pages, [InvalidInputException(NOT_READY_MESSAGE), None])
+    standards_to_enable = {"sbp": True, "cis": False, "pci": False, "nist": False}
+
+    securityhub.process_standards(client, standard_dict, standards_to_enable)
+
+    # CIS was read as enabled during the window, and its disable retried through the rejection.
+    # get_calls == 3 pins the ordering: the wait loop polled past the NOT_READY page (calls 2 and 3)
+    # before the first disable was attempted.
+    assert client.disable_calls == [([standard_dict["cis"]["subscription_arn"]], 3)] * 2
+    # SBP stays enabled, PCI and NIST stay disabled: nothing else is enabled or disabled.
+    assert client.enable_calls == []

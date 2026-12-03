@@ -359,7 +359,7 @@ def configure_delegated_admin_securityhub(
         for i in range(10):
             standards_subscriptions = get_enabled_standards(securityhub_delegated_admin_region_client)
             if (
-                all_standards_in_status(standards_subscriptions, "READY", securityhub_delegated_admin_region_client)
+                all_standards_in_status(standards_subscriptions, "READY", securityhub_delegated_admin_region_client, require_updatable=True)
                 and len(standards_subscriptions) != 0
             ):
                 break
@@ -569,13 +569,19 @@ def disable_then_enable_standard(securityhub_client: SecurityHubClient, standard
     return False
 
 
-def all_standards_in_status(standards_subscriptions: list, standards_status: str, securityhub_client: SecurityHubClient) -> bool:
+def all_standards_in_status(
+    standards_subscriptions: list, standards_status: str, securityhub_client: SecurityHubClient, require_updatable: bool = False
+) -> bool:
     """All standards in status.
 
     Args:
         standards_subscriptions: list of standards subscriptions
         standards_status: standards status 'PENDING'|'READY'|'FAILED'|'DELETING'|'INCOMPLETE'
         securityhub_client: Security hub boto3 client
+        require_updatable: also require StandardsControlsUpdatable READY_FOR_UPDATES. Only for wait
+            loops that precede standards updates (#414): freshly enabled subscriptions report
+            NOT_READY_FOR_UPDATES for several minutes, during which they are still enabled, so
+            reading enablement state must leave this False.
 
     Returns:
         bool: True or False
@@ -590,7 +596,7 @@ def all_standards_in_status(standards_subscriptions: list, standards_status: str
             )
         if standards_subscription.get("StandardsStatus") != standards_status and standards_subscription.get("StandardsStatus") != "INCOMPLETE":
             return False
-        if standards_status == "READY" and standards_subscription.get("StandardsControlsUpdatable") == "NOT_READY_FOR_UPDATES":
+        if require_updatable and standards_subscription.get("StandardsControlsUpdatable") == "NOT_READY_FOR_UPDATES":
             LOGGER.info(
                 f"standard - {standards_subscription.get('StandardsArn')} :"
                 + f" StandardsControlsUpdatable {standards_subscription.get('StandardsControlsUpdatable')}"
@@ -636,7 +642,7 @@ def all_standards_ready(securityhub_client: SecurityHubClient) -> bool:
     """
     for i in range(10):
         standards_subscriptions = get_enabled_standards(securityhub_client)
-        if all_standards_in_status(standards_subscriptions, "READY", securityhub_client):
+        if all_standards_in_status(standards_subscriptions, "READY", securityhub_client, require_updatable=True):
             return True
         LOGGER.info(f"Waiting 20 seconds before checking if standards are in READY status. {i} of 10")
         sleep(20)
