@@ -41,8 +41,7 @@ UNEXPECTED = "Unexpected!"
 MAX_RETRY = 5
 BATCH_SIZE = 50  # GuardDuty member APIs process at most 50 accounts per call; the rest come back as UnprocessedAccounts
 BOTO3_CONFIG = Config(retries={"max_attempts": 10, "mode": "standard"})
-CHECK_ACCT_MEMBER_RETRIES = 10  # consecutive list_members polls without progress before giving up
-MAX_CHECK_MEMBER_SECONDS = 300  # overall cap per region, so multi-region deploys stay within the Lambda timeout
+MAX_CHECK_MEMBER_SECONDS = 300  # cap on polling for member association, restarted in each Region; only the 900s Lambda timeout bounds the total
 
 try:
     MANAGEMENT_ACCOUNT_SESSION = boto3.Session()
@@ -175,10 +174,9 @@ def process_batch(  # noqa: CFQ002
 def check_members(guardduty_client: GuardDutyClient, detector_id: str, accounts: list) -> list:
     """Check all accounts in the organization are member accounts.
 
-    Member association of newly created accounts is eventually consistent and can take several
-    minutes in a large organization (#415), so polling continues while the number of missing
-    members keeps decreasing. It stops after CHECK_ACCT_MEMBER_RETRIES consecutive polls without
-    progress, or after MAX_CHECK_MEMBER_SECONDS overall, whichever comes first.
+    Member association of newly created accounts is eventually consistent and can arrive in
+    bursts minutes apart in a large organization (#415), so polling continues until every
+    account is a member or MAX_CHECK_MEMBER_SECONDS has passed for this Region.
 
     Args:
         guardduty_client: boto3 guardduty client
@@ -190,8 +188,6 @@ def check_members(guardduty_client: GuardDutyClient, detector_id: str, accounts:
     """
     LOGGER.info("check_members begin")
     deadline = monotonic() + MAX_CHECK_MEMBER_SECONDS
-    polls_without_progress = 0
-    fewest_missing = len(accounts) + 1
     missing_members: list = []
     while True:
         confirmed_members = []
@@ -204,18 +200,13 @@ def check_members(guardduty_client: GuardDutyClient, detector_id: str, accounts:
         if not missing_members:
             LOGGER.info("All accounts in the organization are members")
             break
-        if len(missing_members) < fewest_missing:
-            fewest_missing = len(missing_members)
-            polls_without_progress = 0
-        else:
-            polls_without_progress += 1
-        if polls_without_progress >= CHECK_ACCT_MEMBER_RETRIES or monotonic() >= deadline:
-            LOGGER.info(f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}")
+        if monotonic() >= deadline:
+            LOGGER.info(
+                f"giving up after {MAX_CHECK_MEMBER_SECONDS} seconds; "
+                f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}"
+            )
             break
-        LOGGER.info(
-            f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}; "
-            f"sleep for {SLEEP_SECONDS} ({polls_without_progress} of {CHECK_ACCT_MEMBER_RETRIES} polls without progress)"
-        )
+        LOGGER.info(f"missing {len(missing_members)} members: {common.get_account_ids(missing_members)}; sleep for {SLEEP_SECONDS} seconds")
         sleep(SLEEP_SECONDS)
     LOGGER.info("check_members end")
     return missing_members

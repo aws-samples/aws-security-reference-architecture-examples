@@ -1,4 +1,4 @@
-"""Unit tests for the progress-aware `check_members` verification window (#415).
+"""Unit tests for the `check_members` verification window (#415).
 
 No AWS calls are made: the GuardDuty client is a fake, `sleep` is replaced by a counter, and
 `monotonic` by a fake clock the sleeps advance.
@@ -47,8 +47,10 @@ class FakeListMembers:
         return self
 
     def paginate(self, DetectorId: str):  # noqa: N803, ANN201
-        count = self.member_counts[min(self.polls, len(self.member_counts) - 1)]
         self.polls += 1
+        # A removed or broken loop limit must fail the test run, not hang it: CI has no job timeout.
+        assert self.polls <= 200, "check_members did not stop polling"
+        count = self.member_counts[min(self.polls - 1, len(self.member_counts) - 1)]
         members = [{"AccountId": account["AccountId"]} for account in self.accounts[:count]]
         return [{"Members": members[:25]}, {"Members": members[25:]}]
 
@@ -61,44 +63,36 @@ def test_all_members_present_returns_immediately(guardduty: ModuleType) -> None:
     assert guardduty.sleeps == []
 
 
-def test_slow_association_with_plateaus_succeeds(guardduty: ModuleType) -> None:
-    """The #415 failure: members kept arriving past the old 10-poll window, with multi-poll plateaus.
+def test_association_bursts_past_any_progress_window_succeed(guardduty: ModuleType) -> None:
+    """The #415 shape: 31 missing when the old 10-poll window closed, the rest 'a few minutes later'.
 
-    Before the fix, check_members gave up after 10 polls and the stack rolled back even though
-    the missing count was still decreasing.
+    The exact arrival times of the late members were not captured in the #415 run, so this trace is
+    synthetic but strictly harder than that run: the count stalls for 13 polls (130 s) before the
+    next burst. It fails on the old fixed 10-poll window and would also fail a 10-consecutive-polls-
+    without-progress cutoff; it succeeds only if polling continues to the overall deadline.
     """
     accounts = account_records(53)
-    counts = [1, 6, 12, 15, 18, 21, 22, 22, 22, 22, 30, 38, 38, 38, 45, 52, 52, 53]
+    counts = [1, 6, 12, 15, 18, 21, 22] + [22] * 12 + [40, 53]
     client = FakeListMembers(accounts, counts)
     assert guardduty.check_members(client, "detector", accounts) == []
     assert client.polls == len(counts)
     assert guardduty.sleeps == [guardduty.SLEEP_SECONDS] * (len(counts) - 1)
 
 
-def test_gives_up_after_consecutive_polls_without_progress(guardduty: ModuleType) -> None:
-    accounts = account_records(53)
-    client = FakeListMembers(accounts, [10, 15, 22])  # stuck at 22 from the third poll on
-    missing = guardduty.check_members(client, "detector", accounts)
-    assert len(missing) == 31
-    # 3 polls with progress + CHECK_ACCT_MEMBER_RETRIES without, and no sleep after the final poll
-    assert client.polls == 3 + guardduty.CHECK_ACCT_MEMBER_RETRIES
-    assert len(guardduty.sleeps) == client.polls - 1
-
-
-def test_gives_up_at_overall_deadline_even_with_progress(guardduty: ModuleType) -> None:
+def test_gives_up_at_deadline_even_with_progress(guardduty: ModuleType) -> None:
     """One new member per poll must not extend polling past MAX_CHECK_MEMBER_SECONDS."""
     accounts = account_records(100)
     client = FakeListMembers(accounts, list(range(1, 101)))
     missing = guardduty.check_members(client, "detector", accounts)
     assert missing  # gave up before all 100 associated
-    assert sum(guardduty.sleeps) <= guardduty.MAX_CHECK_MEMBER_SECONDS
+    assert sum(guardduty.sleeps) == guardduty.MAX_CHECK_MEMBER_SECONDS
     assert client.polls == guardduty.MAX_CHECK_MEMBER_SECONDS // guardduty.SLEEP_SECONDS + 1
 
 
-def test_regression_never_associating_member_still_fails_in_about_100_seconds(guardduty: ModuleType) -> None:
-    """A genuinely stuck account should fail in roughly the same time as before the fix."""
+def test_stuck_account_fails_at_deadline(guardduty: ModuleType) -> None:
+    """A genuinely stuck account fails at MAX_CHECK_MEMBER_SECONDS (300 s, was ~100 s before #429)."""
     accounts = account_records(53)
     client = FakeListMembers(accounts, [52])
     missing = guardduty.check_members(client, "detector", accounts)
     assert len(missing) == 1
-    assert sum(guardduty.sleeps) == guardduty.CHECK_ACCT_MEMBER_RETRIES * guardduty.SLEEP_SECONDS
+    assert sum(guardduty.sleeps) == guardduty.MAX_CHECK_MEMBER_SECONDS
