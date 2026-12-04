@@ -44,6 +44,10 @@
         "ParameterValue": "INFO"
     },
     {
+        "ParameterKey": "pLambdaReservedConcurrency",
+        "ParameterValue": "10"
+    },
+    {
         "ParameterKey": "pOperationsContactAction",
         "ParameterValue": "add"
     },

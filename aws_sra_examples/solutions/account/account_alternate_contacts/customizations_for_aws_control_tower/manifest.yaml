@@ -33,6 +33,8 @@ resources:
         parameter_value: 'INFO'
       - parameter_key: pLambdaLogGroupRetention
         parameter_value: '14'
+      - parameter_key: pLambdaReservedConcurrency
+        parameter_value: '10'
       - parameter_key: pOperationsContactAction
         parameter_value: 'add'
       - parameter_key: pOperationsEmail

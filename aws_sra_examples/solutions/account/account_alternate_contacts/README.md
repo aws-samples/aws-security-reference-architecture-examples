@@ -68,6 +68,7 @@ The Account Alternate Contacts solution sets alternate contacts for all existing
 #### 1.6 AWS Lambda Function<!-- omit in toc -->
 
 - The Lambda function includes logic to set Account Alternate Contacts.
+- The Lambda function's reserved concurrency (`Lambda Reserved Concurrency` parameter, default `10`, `0` disables the reservation) paces the SNS fanout so that the aggregate request rate against the AWS Account Management, Organizations, and STS APIs stays within API rate limits in large organizations (e.g. `PutAlternateContact` allows 5 requests per second, burst 8). SNS deliveries above the concurrency limit are automatically retried by the Lambda service for up to 6 hours before landing in the DLQ. Increase the value for faster processing if your account has sufficient unreserved Lambda concurrency.
 
 #### 1.7 Lambda CloudWatch Log Group<!-- omit in toc -->
 

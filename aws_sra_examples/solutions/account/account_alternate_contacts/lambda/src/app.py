@@ -43,7 +43,8 @@ ORGANIZATIONS_THROTTLE_PERIOD = 0.2
 SNS_PUBLISH_BATCH_MAX = 10
 # https://docs.aws.amazon.com/accounts/latest/reference/quotas.html
 ACCOUNT_THROTTLE_PERIOD = 0.2
-BOTO3_CONFIG = Config(retries={"max_attempts": 10, "mode": "standard"})
+# "adaptive" adds client-side rate limiting on top of retries, so throttled API calls back off instead of failing the invocation
+BOTO3_CONFIG = Config(retries={"max_attempts": 10, "mode": "adaptive"})
 
 # Initialize the helper. `sleep_on_delete` allows time for the CloudWatch Logs to get captured.
 helper = CfnResource(json_logging=True, log_level=log_level, boto_level="CRITICAL", sleep_on_delete=120)
