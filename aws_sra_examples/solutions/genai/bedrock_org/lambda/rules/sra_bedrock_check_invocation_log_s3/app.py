@@ -123,7 +123,6 @@ def lambda_handler(event: dict, context: Any) -> None:  # noqa: ARG001
         context (Any): Lambda event object
     """
     LOGGER.info("Evaluating compliance for AWS Config rule")
-    LOGGER.info(f"Event: {json.dumps(event)}")
 
     invoking_event = json.loads(event["invokingEvent"])
     rule_parameters = json.loads(event["ruleParameters"]) if "ruleParameters" in event else {}

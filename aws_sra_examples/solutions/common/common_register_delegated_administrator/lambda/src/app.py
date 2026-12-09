@@ -196,8 +196,6 @@ def update(event: CloudFormationCustomResourceUpdate, context: Context) -> str: 
     Returns:
         Resource ID
     """
-    LOGGER.info(f"Update Event: {event}")
-
     check_parameters(event)
     params = event["ResourceProperties"]
     aws_service_principal_list = [value.strip() for value in params.get("AWS_SERVICE_PRINCIPAL_LIST", "") if value != ""]
@@ -231,8 +229,6 @@ def delete(event: CloudFormationCustomResourceDelete, context: Context) -> str: 
     Returns:
         Resource ID
     """
-    LOGGER.info(f"Delete Event: {event}")
-
     check_parameters(event)
     params = event["ResourceProperties"]
 

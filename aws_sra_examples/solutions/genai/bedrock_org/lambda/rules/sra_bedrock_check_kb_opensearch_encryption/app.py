@@ -214,7 +214,6 @@ def lambda_handler(event: dict, context: Any) -> None:
         context (Any): Lambda context object
     """
     LOGGER.info("Evaluating compliance for AWS Config rule")
-    LOGGER.info(f"Event: {json.dumps(event)}")
     LOGGER.info(f"Lambda Request ID: {context.aws_request_id}")
 
     invoking_event = json.loads(event["invokingEvent"])

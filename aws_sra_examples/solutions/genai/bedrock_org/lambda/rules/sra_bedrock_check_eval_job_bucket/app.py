@@ -44,7 +44,6 @@ def evaluate_compliance(event: dict, context: Any) -> tuple[str, str]:  # noqa: 
         tuple[str, str]: The compliance status and annotation
     """
     global BUCKET_NAME
-    LOGGER.info(f"Evaluate Compliance Event: {event}")
     # Initialize AWS clients
     s3 = boto3.client("s3")
     sts = boto3.client("sts")
@@ -173,7 +172,6 @@ def lambda_handler(event: dict, context: Any) -> None:
         context (Any): The AWS Lambda context
     """
     LOGGER.info(f"Lambda Handler Context: {context}")
-    LOGGER.info(f"Lambda Handler Event: {event}")
     evaluation = evaluate_compliance(event, context)
     config = boto3.client("config")
     config.put_evaluations(

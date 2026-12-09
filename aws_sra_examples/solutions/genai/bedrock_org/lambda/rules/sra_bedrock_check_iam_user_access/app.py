@@ -45,7 +45,6 @@ def evaluate_compliance(event: dict, context: Any) -> dict:  # noqa: ARG001  # c
     Returns:
         dict: Compliance evaluation result
     """
-    LOGGER.info(f"eval compliance event: {event}")
     # Fetch IAM users
     iam_users = iam_client.list_users()["Users"]
 
@@ -144,7 +143,6 @@ def lambda_handler(event: dict, context: Any) -> dict:
     Returns:
         dict: Compliance evaluation result
     """
-    LOGGER.info(f"Event: {event}")
     # Parse the event
     invoking_event = json.loads(event["invokingEvent"])
     result_token = event.get("resultToken")
