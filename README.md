@@ -12,6 +12,23 @@ Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved. SPDX-License-
 
 ---
 
+## 🆕 Now available: Security Architect Agent for AWS (SA3)<!-- omit in toc -->
+
+AWS SRA launches [Security Architect Agent for AWS (SA3)](https://github.com/awslabs/security-architect-agent). AWS SRA is AWS’s authoritative guidance for designing, building, and validating a multi-account security architecture. SA3 is an AI intelligence layer helping you act on it.
+
+SA3 is an MCP server that provides AI agent orchestration, knowledge, and approval gates. It turns a natural-language security intent into an architecture design and an implementation plan (EPICs and user stories). It works with any AI-enabled IDE.
+
+- **Describe your goal in natural language.** SA3 assesses your AWS Organization against the AWS SRA, records the gaps it finds, and helps you plan their remediation from SRA guidance held in a knowledge base in your own account.
+- **Grounded in your environment.** Guidance reflects your existing OUs, accounts and security service configuration.
+- **You stay in control.** SA3 asks for your approval at defined checkpoints before it saves or exports anything, and it explains its recommendations so you understand the trade-offs.
+- **Works with your MCP-compatible IDE.** See the [SA3 repository](https://github.com/awslabs/security-architect-agent) for supported clients, setup steps and current limitations.
+
+Setup requires you to deploy IAM roles (and, for planning, a knowledge base stack) in your own environment. This code library remains the source of the deployable SRA example solutions.
+
+To get started, or to report an issue or share feedback on SA3, visit the [SA3 repository](https://github.com/awslabs/security-architect-agent).
+
+---
+
 ## ⚠️ AWS SRA Code Library & Control Tower 4.0: Compatibility Notice<!-- omit in toc -->
 
 This version of the SRA code library is compatible with AWS Control Tower 4.0 environments. No manual template changes are required.
