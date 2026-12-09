@@ -3,6 +3,7 @@
 ## Table of Contents<!-- omit in toc -->
 
 - [Introduction](#introduction)
+- [2026-12-09](#2026-12-09)
 - [2025-06-16](#2025-06-16)
 - [2025-03-20](#2025-03-20)
 - [2025-03-04](#2025-03-04)
@@ -64,6 +65,32 @@
 All notable changes to this project will be documented in this file.
 
 ---
+## 2026-12-09
+
+Release v3.2.0.
+
+### Added<!-- omit in toc -->
+
+- Added Control Tower 4.0 compatibility.
+- Added weekly grouped Dependabot updates for boto libraries and locked `safety`/`pylic` dependency and license scans in CI.
+
+### Updated<!-- omit in toc -->
+
+- Updated the Python runtime from 3.9 to 3.12 across Lambda functions, templates, Terraform, and workflows.
+- Updated scheduled actions from Amazon EventBridge rules to EventBridge Scheduler.
+- Updated IAM policies across solutions ([GuardDuty](aws_sra_examples/solutions/guardduty/guardduty_org), [Security Hub](aws_sra_examples/solutions/securityhub/securityhub_org), [Macie](aws_sra_examples/solutions/macie/macie_org), [Config](aws_sra_examples/solutions/config/config_org), [Detective](aws_sra_examples/solutions/detective/detective_org), [Security Lake](aws_sra_examples/solutions/security_lake/security_lake_org), [Patch Manager](aws_sra_examples/solutions/patch_mgmt/patch_mgmt_org), [Firewall Manager](aws_sra_examples/solutions/firewall_manager/firewall_manager_org), [Shield Advanced](aws_sra_examples/solutions/shield_advanced/shield_advanced), [AMI Bakery](aws_sra_examples/solutions/ami_bakery/ami_bakery_org), [Bedrock](aws_sra_examples/solutions/genai/bedrock_org), [Bedrock Guardrails](aws_sra_examples/solutions/genai/bedrock_guardrails), [CloudTrail](aws_sra_examples/solutions/cloudtrail/cloudtrail_org), and common prerequisites) to least-privilege scoping of Lambda and configuration roles, bucket and KMS key policies, and SNS topic policies, in both CloudFormation and Terraform.
+- Updated Lambda functions to stop logging event payloads and other sensitive data (member account e-mail addresses, Shield Advanced contact details).
+- Updated Lambda CloudWatch log retention to 365 days.
+- Updated linting from unmaintained flake8 plugins to ruff and complexipy, and restricted the CI `GITHUB_TOKEN` to read-only contents access.
+
+### Fixed<!-- omit in toc -->
+
+- Fixed [GuardDuty](aws_sra_examples/solutions/guardduty/guardduty_org) member-account batching and unprocessed-account retries, per-Region member verification, and teardown so GuardDuty is only disabled when `DISABLE_GUARD_DUTY` is set; the same batching fixes apply to [Detective](aws_sra_examples/solutions/detective/detective_org) and [Security Hub](aws_sra_examples/solutions/securityhub/securityhub_org).
+- Fixed [Security Hub](aws_sra_examples/solutions/securityhub/securityhub_org) standards updates to wait for `StandardsControlsUpdatable` readiness before disabling standards.
+- Fixed [Config](aws_sra_examples/solutions/config/config_org) delivery bucket, key, and topic scoping; SNS fan-out message validation; and retries for AWS calls.
+- Fixed [Account Alternate Contacts](aws_sra_examples/solutions/account/account_alternate_contacts) API throttling at scale by bounding fan-out concurrency.
+- Fixed [CloudTrail](aws_sra_examples/solutions/cloudtrail/cloudtrail_org) S3 and Lambda data-event selector values so enabling data events no longer fails with `InvalidEventSelectorsException`.
+
 ## 2025-06-16
 
 ### Updated<!-- omit in toc -->
