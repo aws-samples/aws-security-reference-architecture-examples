@@ -52,6 +52,7 @@ Metadata:
           - pLambdaLogGroupRetention
           - pLambdaLogGroupKmsKey
           - pLambdaLogLevel
+          - pLambdaReservedConcurrency
       - Label:
           default: EventBridge Schedule Properties
         Parameters:
@@ -106,6 +107,8 @@ Metadata:
         default: Lambda Log Group Retention
       pLambdaLogLevel:
         default: Lambda Log Level
+      pLambdaReservedConcurrency:
+        default: Lambda Reserved Concurrency
       pManagementAccountId:
         default: Management Account ID
       pOperationsContactAction:
@@ -275,6 +278,17 @@ Parameters:
     Default: INFO
     Description: Lambda Function Logging Level.
     Type: String
+  pLambdaReservedConcurrency:
+    ConstraintDescription: Reserved concurrency must be a number between 0 and 20, inclusive.
+    Default: 10
+    Description:
+      Maximum number of concurrent Lambda executions processing the per-account SNS messages. Limits the aggregate request rate against the AWS
+      Account Management, Organizations, and STS APIs so that large organizations stay within API rate limits (e.g. PutAlternateContact allows 5
+      requests per second, burst 8). Set to 0 to disable reserved concurrency, e.g. in accounts whose Lambda concurrency quota is too low to
+      reserve from (reserving requires at least 100 unreserved concurrency to remain).
+    MinValue: 0
+    MaxValue: 20
+    Type: Number
   pManagementAccountId:
     AllowedPattern: '^\d{12}$'
     ConstraintDescription:
@@ -417,6 +431,7 @@ Rules:
           Action' parameter is set to 'add'."
 
 Conditions:
+  cReservedConcurrency: !Not [!Equals [!Ref pLambdaReservedConcurrency, 0]]
   cComplianceFrequencySingleDay: !Equals [!Ref pComplianceFrequency, 1]
   cCreateDLQAlarm: !Not [!Equals [!Ref pSRAAlarmEmail, '']]
   cCreateLambdaLogGroup: !Equals [!Ref pCreateLambdaLogGroup, 'true']
@@ -534,12 +549,8 @@ Resources:
             reason: CloudWatch access provided by the attached IAM role
           - id: W89
             reason: Lambda is not deployed within a VPC
-          - id: W92
-            reason: Lambda does not need reserved concurrent executions.
       checkov:
         skip:
-          - id: CKV_AWS_115
-            comment: Lambda does not need reserved concurrent executions.
           - id: CKV_AWS_117
             comment: Lambda does not need to communicate with VPC resources.
           - id: CKV_AWS_173
@@ -552,6 +563,7 @@ Resources:
         - [arm64]
         - !Ref AWS::NoValue
       Handler: app.lambda_handler
+      ReservedConcurrentExecutions: !If [cReservedConcurrency, !Ref pLambdaReservedConcurrency, !Ref AWS::NoValue]
       Role: !GetAtt rAccountAlternateContactsLambdaRole.Arn
       Runtime: python3.12
       Timeout: 900

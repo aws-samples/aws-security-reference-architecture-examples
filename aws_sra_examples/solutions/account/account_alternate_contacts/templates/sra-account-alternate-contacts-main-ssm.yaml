@@ -58,6 +58,7 @@ Metadata:
           - pLambdaLogGroupRetention
           - pLambdaLogGroupKmsKey
           - pLambdaLogLevel
+          - pLambdaReservedConcurrency
       - Label:
           default: EventBridge Rule Properties
         Parameters:
@@ -89,6 +90,8 @@ Metadata:
         default: Lambda Log Group Retention
       pLambdaLogLevel:
         default: Lambda Log Level
+      pLambdaReservedConcurrency:
+        default: Lambda Reserved Concurrency
       pManagementAccountId:
         default: Management Account ID
       pOperationsContactAction:
@@ -211,6 +214,17 @@ Parameters:
     Default: INFO
     Description: Lambda Function Logging Level.
     Type: String
+  pLambdaReservedConcurrency:
+    ConstraintDescription: Reserved concurrency must be a number between 0 and 20, inclusive.
+    Default: 10
+    Description:
+      Maximum number of concurrent Lambda executions processing the per-account SNS messages. Limits the aggregate request rate against the AWS
+      Account Management, Organizations, and STS APIs so that large organizations stay within API rate limits (e.g. PutAlternateContact allows 5
+      requests per second, burst 8). Set to 0 to disable reserved concurrency, e.g. in accounts whose Lambda concurrency quota is too low to
+      reserve from (reserving requires at least 100 unreserved concurrency to remain).
+    MinValue: 0
+    MaxValue: 20
+    Type: Number
   pManagementAccountId:
     AllowedPattern: '^([\w.-]{1,900})$|^(\/[\w.-]{1,900})*[\w.-]{1,900}$'
     ConstraintDescription:
@@ -437,6 +451,7 @@ Resources:
         pLambdaLogGroupKmsKey: !Ref pLambdaLogGroupKmsKey
         pLambdaLogGroupRetention: !Ref pLambdaLogGroupRetention
         pLambdaLogLevel: !Ref pLambdaLogLevel
+        pLambdaReservedConcurrency: !Ref pLambdaReservedConcurrency
         pManagementAccountId: !Ref pManagementAccountId
         pOperationsContactAction: !Ref pOperationsContactAction
         pOperationsEmail: !Ref pOperationsEmail
