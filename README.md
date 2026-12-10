@@ -2,8 +2,6 @@
 
 <!-- markdownlint-disable MD033 -->
 
-Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved. SPDX-License-Identifier: CC-BY-SA-4.0
-
 ---
 
 ⚠️**Influence the future of the AWS Security Reference Architecture (AWS SRA) code library by taking a [short survey](https://amazonmr.au1.qualtrics.com/jfe/form/SV_9oFz0p67iCw3obk).**
@@ -29,27 +27,11 @@ To get started, or to report an issue or share feedback on SA3, visit the [SA3 r
 
 ---
 
-## ⚠️ AWS SRA Code Library & Control Tower 4.0: Compatibility Notice<!-- omit in toc -->
-
-This version of the SRA code library is compatible with AWS Control Tower 4.0 environments. No manual template changes are required.
-
-**If using Control Tower 4.0**, ensure the following before deploying SRA:
-
-- Enable **AWS Config** integration in your Control Tower landing zone settings
-- Enable **CloudTrail** integration in your Control Tower landing zone settings
-
-These are optional integrations in CT 4.0 and must be explicitly enabled for SRA solutions to function correctly.
-
-For migration details, refer to the [Control Tower 4.0 migration guide](https://docs.aws.amazon.com/controltower/latest/userguide/ct-migrate.html).
-
-If you experience issues, [submit a GitHub issue](https://github.com/aws-samples/aws-security-reference-architecture-examples/issues) or contact your AWS Account Manager.
-
----
-
 ## Table of Contents<!-- omit in toc -->
 
 - [Introduction](#introduction)
 - [Getting started](#getting-started)
+  - [AWS SRA Code Library & Control Tower 4.0: Compatibility Notice](#aws-sra-code-library--control-tower-40-compatibility-notice)
 - [Deployment with CloudFormation](#deployment-with-cloudformation)
   - [Using AWS SRA in AWS Control Tower Environments](#using-aws-sra-in-aws-control-tower-environments)
     - [AWS SRA Easy Setup with an AWS Control Tower Landing Zone (Recommended)](#aws-sra-easy-setup-with-an-aws-control-tower-landing-zone-recommended)
@@ -83,6 +65,21 @@ For those solutions that do not require AWS Control Tower, they have been tested
 ## Getting started
 
 Whether you're new to AWS security or looking to enhance your existing setup, our code library provides comprehensive solutions to help fortify your AWS environments.  Deploying the AWS SRA code library can be deployed using two different methods: AWS CloudFormation and Terraform.
+
+### AWS SRA Code Library & Control Tower 4.0: Compatibility Notice
+
+This version of the SRA code library is compatible with AWS Control Tower 4.0 environments. No manual template changes are required.
+
+**If using Control Tower 4.0**, ensure the following before deploying SRA:
+
+- Enable **AWS Config** integration in your Control Tower landing zone settings
+- Enable **CloudTrail** integration in your Control Tower landing zone settings
+
+These are optional integrations in CT 4.0 and must be explicitly enabled for SRA solutions to function correctly.
+
+For migration details, refer to the [Control Tower 4.0 migration guide](https://docs.aws.amazon.com/controltower/latest/userguide/ct-migrate.html).
+
+If you experience issues, [submit a GitHub issue](https://github.com/aws-samples/aws-security-reference-architecture-examples/issues) or contact your AWS Account Manager.
 
 ## Deployment with CloudFormation
 
