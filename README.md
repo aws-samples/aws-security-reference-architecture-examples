@@ -4,12 +4,6 @@
 
 ---
 
-⚠️**Influence the future of the AWS Security Reference Architecture (AWS SRA) code library by taking a [short survey](https://amazonmr.au1.qualtrics.com/jfe/form/SV_9oFz0p67iCw3obk).**
-
-## <!-- omit in toc -->
-
----
-
 ## 🆕 Now available: Security Architect Agent for AWS (SA3)<!-- omit in toc -->
 
 [Security Architect Agent for AWS (SA3)](https://github.com/awslabs/security-architect-agent) is now available. AWS SRA is AWS’s authoritative guidance for designing, building, and validating a multi-account security architecture. SA3 is an AI layer that helps you act on it.
