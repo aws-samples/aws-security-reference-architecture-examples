@@ -382,8 +382,8 @@ def process_event_organizations(event: dict) -> None:
     if event["detail"]["eventName"] == "TagResource" and params["EXCLUDE_ACCOUNT_TAGS"]:
         aws_account_id = event["detail"]["requestParameters"]["resourceId"]
         process_account(event, aws_account_id, params)
-    elif event["detail"]["eventName"] == "AcceptHandShake" and event["responseElements"]["handshake"]["state"] == "ACCEPTED":
-        for party in event["responseElements"]["handshake"]["parties"]:
+    elif event["detail"]["eventName"] == "AcceptHandshake" and event["detail"]["responseElements"]["handshake"]["state"] == "ACCEPTED":
+        for party in event["detail"]["responseElements"]["handshake"]["parties"]:
             if party["type"] == "ACCOUNT":
                 aws_account_id = party["id"]
                 process_account(event, aws_account_id, params)

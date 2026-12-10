@@ -53,6 +53,7 @@ Resources:
         source:
           - aws.organizations
         detail-type:
+          - AWS Service Event via CloudTrail
           - AWS API Call via CloudTrail
         detail:
           eventSource:
