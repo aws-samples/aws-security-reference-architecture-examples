@@ -347,8 +347,8 @@ def process_event_organizations(event: dict) -> None:
     params = get_validated_parameters({})
     regions = common.get_enabled_regions(params["ENABLED_REGIONS"], params["CONTROL_TOWER_REGIONS_ONLY"] == "true")
 
-    if event["detail"]["eventName"] == "AcceptHandShake" and event["responseElements"]["handshake"]["state"] == "ACCEPTED":
-        for party in event["responseElements"]["handshake"]["parties"]:
+    if event["detail"]["eventName"] == "AcceptHandshake" and event["detail"]["responseElements"]["handshake"]["state"] == "ACCEPTED":
+        for party in event["detail"]["responseElements"]["handshake"]["parties"]:
             if party["type"] == "ACCOUNT":
                 aws_account_id = party["id"]
                 securityhub.enable_account_securityhub(
