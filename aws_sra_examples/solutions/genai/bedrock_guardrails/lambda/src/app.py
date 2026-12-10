@@ -1007,7 +1007,6 @@ def lambda_handler(event: dict, context: Any) -> dict:  # complexipy: ignore
     global DRY_RUN
 
     LAMBDA_START = dynamodb.get_date_time()
-    LOGGER.info(event)
     LOGGER.info({"boto3 version": boto3.__version__})
     try:
         if "ResourceType" in event:

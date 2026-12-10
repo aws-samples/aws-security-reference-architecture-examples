@@ -766,7 +766,6 @@ Resources:
 
 
           def lambda_handler(event, context):
-              LOGGER.info(event)
               if event["RequestType"] == "Create":
                   LOGGER.info("CREATE EVENT!!")
                   create_event(event, context)
