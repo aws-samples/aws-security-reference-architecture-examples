@@ -15,14 +15,12 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cfn_yaml import child_block, values  # noqa: E402
+from cfn_yaml import child_block, template_parameters, values  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 SOLUTIONS = REPO / "aws_sra_examples" / "solutions"
 ADMIN_ROLE = "!Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${pStackSetAdminRole}"
 EXECUTION_ROLE = "!Ref pStackExecutionRole"
-# Documented as requiring AWS Control Tower (see the solution README), so it targets the Control Tower roles on purpose.
-CONTROL_TOWER_ONLY = {"aws_sra_examples/solutions/config/config_aggregator_org/templates/sra-config-aggregator-org-main-ssm.yaml"}
 
 
 def self_managed_stacksets() -> list:
@@ -49,21 +47,33 @@ def self_managed_stacksets() -> list:
 
 
 STACKSETS = self_managed_stacksets()
-CHECKED = [stackset for stackset in STACKSETS if stackset[0] not in CONTROL_TOWER_ONLY]
 
 
 def test_stacksets_found() -> None:
-    """Positive control: the parser finds the self-managed StackSets, including the exempt one."""
-    assert len(CHECKED) >= 20
-    assert {stackset[0] for stackset in STACKSETS} >= CONTROL_TOWER_ONLY
+    """Positive control: the parser finds the self-managed StackSets."""
+    assert len(STACKSETS) >= 21
     # The parser only reads the unquoted Type line, so any other spelling of it must fail here rather than be skipped.
     for path in SOLUTIONS.glob("**/templates/*.yaml"):
         text = path.read_text()
         assert len(re.findall(r"Type:\s*\S*AWS::CloudFormation::StackSet\S*", text)) == text.count("Type: AWS::CloudFormation::StackSet\n"), path
 
 
-@pytest.mark.parametrize(("template", "resource", "admin_role", "execution_role"), CHECKED, ids=[f"{s[0]}:{s[1]}" for s in CHECKED])
+@pytest.mark.parametrize(("template", "resource", "admin_role", "execution_role"), STACKSETS, ids=[f"{s[0]}:{s[1]}" for s in STACKSETS])
 def test_stackset_uses_sra_roles(template: str, resource: str, admin_role: list, execution_role: list) -> None:
     """The StackSet names the SRA administration and execution roles through the shared parameters."""
     assert admin_role == [ADMIN_ROLE], f"{template}:{resource} AdministrationRoleARN is {admin_role}"
     assert execution_role == [EXECUTION_ROLE], f"{template}:{resource} ExecutionRoleName is {execution_role}"
+
+
+@pytest.mark.parametrize("template", sorted({s[0] for s in STACKSETS}), ids=lambda t: t)
+def test_role_parameters_pin_the_sra_role_names(template: str) -> None:
+    """The referenced parameters resolve to the SRA role names: AllowedValues pins each to exactly one value.
+
+    Without this, a template could keep the parameter references but point them at the Control
+    Tower role names, and the reference checks above would still pass.
+    """
+    parameters = template_parameters(REPO / template)
+    assert values(parameters["pStackSetAdminRole"], "AllowedValues") == ["[sra-stackset]"]
+    assert values(parameters["pStackSetAdminRole"], "Default") == ["sra-stackset"]
+    assert values(parameters["pStackExecutionRole"], "AllowedValues") == ["[sra-execution]"]
+    assert values(parameters["pStackExecutionRole"], "Default") == ["sra-execution"]
