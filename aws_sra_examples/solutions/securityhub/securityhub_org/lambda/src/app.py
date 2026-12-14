@@ -355,7 +355,10 @@ def process_event_organizations(event: dict) -> None:
                     aws_account_id, regions, params["CONFIGURATION_ROLE_NAME"], params["AWS_PARTITION"], get_standards_dictionary(params)
                 )
                 break
-    elif event["detail"]["eventName"] == "CreateAccountResult":
+    elif (
+        event["detail"]["eventName"] == "CreateAccountResult"
+        and event["detail"]["serviceEventDetails"]["createAccountStatus"]["state"] == "SUCCEEDED"
+    ):
         aws_account_id = event["detail"]["serviceEventDetails"]["createAccountStatus"]["accountId"]
         securityhub.enable_account_securityhub(
             aws_account_id, regions, params["CONFIGURATION_ROLE_NAME"], params["AWS_PARTITION"], get_standards_dictionary(params)

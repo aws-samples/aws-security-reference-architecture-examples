@@ -17,6 +17,7 @@ Metadata:
         Parameters:
           - pSRASolutionName
           - pHomeRegion
+          - pTemplateRevision
       - Label:
           default: Event Rule Properties
         Parameters:
@@ -24,6 +25,8 @@ Metadata:
     ParameterLabels:
       pSRASolutionName:
         default: SRA Solution Name
+      pTemplateRevision:
+        default: Template Revision
 
 Parameters:
   pEventRuleRoleName:
@@ -42,13 +45,20 @@ Parameters:
     Default: sra-shield-advanced
     Description: The SRA solution name. The default value is the folder name of the solution.
     Type: String
+  pTemplateRevision:
+    Default: '1'
+    Description:
+      Revision of this template. The main stack passes a new value when this template changes, so that the StackSet instances of existing
+      deployments are updated (a StackSet is not updated when only the template file in the staging bucket changes). It only sets the event
+      rule description.
+    Type: String
 
 Resources:
   rOrganizationsRule:
     Type: AWS::Events::Rule
     Properties:
       Name: !Sub ${pSRASolutionName}-forward-org-events
-      Description: SRA shield Forward Organizations events to home region.
+      Description: !Sub SRA shield Forward Organizations events to home region. Template revision ${pTemplateRevision}.
       EventPattern:
         source:
           - aws.organizations
