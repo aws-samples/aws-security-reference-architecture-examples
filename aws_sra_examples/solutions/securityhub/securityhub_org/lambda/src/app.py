@@ -347,15 +347,18 @@ def process_event_organizations(event: dict) -> None:
     params = get_validated_parameters({})
     regions = common.get_enabled_regions(params["ENABLED_REGIONS"], params["CONTROL_TOWER_REGIONS_ONLY"] == "true")
 
-    if event["detail"]["eventName"] == "AcceptHandShake" and event["responseElements"]["handshake"]["state"] == "ACCEPTED":
-        for party in event["responseElements"]["handshake"]["parties"]:
+    if event["detail"]["eventName"] == "AcceptHandshake" and event["detail"]["responseElements"]["handshake"]["state"] == "ACCEPTED":
+        for party in event["detail"]["responseElements"]["handshake"]["parties"]:
             if party["type"] == "ACCOUNT":
                 aws_account_id = party["id"]
                 securityhub.enable_account_securityhub(
                     aws_account_id, regions, params["CONFIGURATION_ROLE_NAME"], params["AWS_PARTITION"], get_standards_dictionary(params)
                 )
                 break
-    elif event["detail"]["eventName"] == "CreateAccountResult":
+    elif (
+        event["detail"]["eventName"] == "CreateAccountResult"
+        and event["detail"]["serviceEventDetails"]["createAccountStatus"]["state"] == "SUCCEEDED"
+    ):
         aws_account_id = event["detail"]["serviceEventDetails"]["createAccountStatus"]["accountId"]
         securityhub.enable_account_securityhub(
             aws_account_id, regions, params["CONFIGURATION_ROLE_NAME"], params["AWS_PARTITION"], get_standards_dictionary(params)
