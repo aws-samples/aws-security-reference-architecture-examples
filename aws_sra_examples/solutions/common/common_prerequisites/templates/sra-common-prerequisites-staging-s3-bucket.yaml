@@ -370,11 +370,11 @@ Resources:
             Action: 's3:*'
             Principal: '*'
             Resource:
-              - !Sub arn:${AWS::Partition}:s3:::${rSRAStagingS3Bucket}
-              - !Sub arn:${AWS::Partition}:s3:::${rSRAStagingS3Bucket}/*
+              - !GetAtt [rSRAStagingS3Bucket, Arn]
+              - !Join ['', [!GetAtt [rSRAStagingS3Bucket, Arn], '/*']]
             Condition:
               Bool:
-                aws:SecureTransport: False
+                aws:SecureTransport: 'false'
 
   rSSMParameterSRAStagingS3BucketName:
     DeletionPolicy: Retain
