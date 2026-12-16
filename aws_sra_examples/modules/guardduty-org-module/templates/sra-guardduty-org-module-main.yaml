@@ -271,7 +271,7 @@ Parameters:
     Type: String
   pControlTowerRegionsOnly:
     Type: String
-    Description: Only enable in the Control Tower governed regions (set to false for environments without AWS Control Tower)
+    Description: Only enable in the governed regions recorded by AWS Control Tower or, without Control Tower, by the Common Prerequisites solution
     Default: 'true'
     AllowedValues: ['true', 'false']
   pEnabledRegions:
