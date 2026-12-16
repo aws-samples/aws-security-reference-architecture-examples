@@ -1,0 +1,72 @@
+"""inspector_org: an account that is not yet a member must be associated, not crash the Lambda (issue #316).
+
+Inspector2 GetMember reports a non-member account as an InternalServerException whose message says
+the account "is not an associated member of the current account", not as ResourceNotFoundException.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import boto3
+import pytest
+from botocore.stub import Stubber
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lambda_module import load_lambda_module  # noqa: E402
+
+SRC = "aws_sra_examples/solutions/inspector/inspector_org/lambda/src"
+MEMBER_ID = "222222222222"
+NOT_A_MEMBER = (
+    f"Failure to process account: {MEMBER_ID}, errorMessage: The request is rejected because the given account ID is not an associated member of"
+    " the current account."
+)
+
+
+@pytest.fixture
+def inspector():  # noqa: ANN201
+    """The inspector_org Lambda module, loaded in isolation."""
+    return load_lambda_module(SRC, "inspector", "inspector_org_inspector_lookup")
+
+
+def client_and_stub() -> tuple:
+    """An inspector2 client with inert credentials and its Stubber."""
+    client = boto3.client("inspector2", region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")  # noqa: S106
+    return client, Stubber(client)
+
+
+def test_not_associated_member_is_reported_as_not_a_member(inspector) -> None:  # noqa: ANN001
+    """The not-an-associated-member InternalServerException means not a member."""
+    client, stub = client_and_stub()
+    stub.add_client_error("get_member", service_error_code="InternalServerException", service_message=NOT_A_MEMBER, http_status_code=500)
+    with stub:
+        assert inspector.lookup_associated_accounts(client, MEMBER_ID) is False
+    stub.assert_no_pending_responses()
+
+
+def test_caller_associates_the_non_member(inspector, monkeypatch) -> None:  # noqa: ANN001
+    """associate_inspector_member_accounts associates the account instead of raising (the #316 traceback)."""
+    client, stub = client_and_stub()
+    stub.add_client_error("get_member", service_error_code="InternalServerException", service_message=NOT_A_MEMBER, http_status_code=500)
+    stub.add_response("associate_member", {"accountId": MEMBER_ID}, {"accountId": MEMBER_ID})
+    monkeypatch.setattr(inspector.common, "assume_role", lambda *_args: type("S", (), {"client": lambda *_a, **_k: client})())
+    with stub:
+        inspector.associate_inspector_member_accounts("role", "333333333333", [{"AccountId": MEMBER_ID}], "us-east-1")
+    stub.assert_no_pending_responses()
+
+
+def test_other_internal_server_errors_still_raise(inspector) -> None:  # noqa: ANN001
+    """Any other InternalServerException is still raised."""
+    client, stub = client_and_stub()
+    stub.add_client_error("get_member", service_error_code="InternalServerException", service_message="Something else failed", http_status_code=500)
+    with stub, pytest.raises(client.exceptions.InternalServerException):
+        inspector.lookup_associated_accounts(client, MEMBER_ID)
+
+
+def test_resource_not_found_is_not_a_member(inspector) -> None:  # noqa: ANN001
+    """The existing ResourceNotFoundException path is unchanged."""
+    client, stub = client_and_stub()
+    stub.add_client_error("get_member", service_error_code="ResourceNotFoundException", service_message="not found", http_status_code=404)
+    with stub:
+        assert inspector.lookup_associated_accounts(client, MEMBER_ID) is False
