@@ -15,7 +15,7 @@ import logging
 import os
 import re
 from time import sleep
-from typing import TYPE_CHECKING, Any, Dict, Literal, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 import boto3
 import common
@@ -25,7 +25,7 @@ from crhelper import CfnResource
 if TYPE_CHECKING:
     from aws_lambda_typing.context import Context
     from aws_lambda_typing.events import CloudFormationCustomResourceEvent
-    from mypy_boto3_inspector2.type_defs import AutoEnableTypeDef
+    from mypy_boto3_inspector2.type_defs import AutoEnableTypeDef, UpdateConfigurationRequestTypeDef
     from mypy_boto3_organizations import OrganizationsClient
     from mypy_boto3_sns import SNSClient
     from mypy_boto3_sns.type_defs import PublishBatchResponseTypeDef
@@ -38,6 +38,12 @@ UNEXPECTED = "Unexpected!"
 SERVICE_NAME = "inspector2.amazonaws.com"
 SNS_PUBLISH_BATCH_MAX = 10
 ALL_INSPECTOR_SCAN_COMPONENTS = ["EC2", "ECR", "LAMBDA", "LAMBDA_CODE"]
+ECR_DAYS = "DAYS_3|DAYS_7|DAYS_14|DAYS_30|DAYS_60|DAYS_90|DAYS_180"
+OPTIONAL_SCAN_CONFIGURATION_PATTERNS = {
+    "ECR_PULL_DATE_RESCAN_DURATION": rf"^({ECR_DAYS})?$",
+    "ECR_PULL_DATE_RESCAN_MODE": r"^(LAST_IN_USE_AT|LAST_PULL_DATE)?$",
+    "EC2_SCAN_MODE": r"^(EC2_HYBRID|EC2_SSM_AGENT_BASED)?$",
+}
 
 helper = CfnResource(json_logging=True, log_level=log_level, boto_level="CRITICAL", sleep_on_delete=120)
 
@@ -182,9 +188,12 @@ def get_validated_parameters(event: Dict[str, Any]) -> dict:
             pattern=r"(?i)^((ec2|ecr|lambda|lambda_code),?){0,3}(ec2|ecr|lambda|lambda_code){1}$",
         )
     )
-    params.update(parameter_pattern_validator("ECR_SCAN_DURATION", os.environ.get("ECR_SCAN_DURATION"), pattern=r"^(LIFETIME|DAYS_30|DAYS_180){1}$"))
+    params.update(parameter_pattern_validator("ECR_SCAN_DURATION", os.environ.get("ECR_SCAN_DURATION"), pattern=rf"^(LIFETIME|{ECR_DAYS})$"))
 
     # Optional Parameters
+    # An empty or missing value is not sent to UpdateConfiguration, so stacks created before these were added keep their behavior.
+    for name, pattern in OPTIONAL_SCAN_CONFIGURATION_PATTERNS.items():
+        params.update(parameter_pattern_validator(name, os.environ.get(name, ""), pattern=pattern, is_optional=True))
     params.update(
         parameter_pattern_validator(
             "ENABLED_REGIONS",
@@ -373,7 +382,7 @@ def setup_inspector_in_region(
     management_account: str,
     configuration_role_name: str,
     scan_components: list,
-    ecr_scan_duration: Literal["DAYS_180", "DAYS_30", "LIFETIME"],
+    scan_configuration: UpdateConfigurationRequestTypeDef,
 ) -> None:
     """Regional setup process of the inspector feature.
 
@@ -384,7 +393,7 @@ def setup_inspector_in_region(
         management_account: account Id of the management account
         configuration_role_name: name of the configuration role
         scan_components: list of components to scan
-        ecr_scan_duration: ecr scan duration
+        scan_configuration: UpdateConfigurationRequestTypeDef from inspector.build_scan_configuration
     """
     scan_component_dict: AutoEnableTypeDef = {"ec2": False, "ecr": False, "lambda": False, "lambdaCode": False}
     for scan_component in scan_components:
@@ -410,8 +419,8 @@ def setup_inspector_in_region(
 
     inspector.set_auto_enable_inspector_in_org(region, configuration_role_name, delegated_admin_account, scan_component_dict)
 
-    LOGGER.info(f"setup_inspector_in_region: ECR_SCAN_DURATION - {ecr_scan_duration}")
-    inspector.set_ecr_scan_duration(region, configuration_role_name, delegated_admin_account, ecr_scan_duration)
+    LOGGER.info(f"setup_inspector_in_region: scan configuration - {scan_configuration}")
+    inspector.set_scan_configuration(region, configuration_role_name, delegated_admin_account, scan_configuration)
 
     inspector.associate_inspector_member_accounts(configuration_role_name, delegated_admin_account, accounts, region)
 
@@ -521,6 +530,12 @@ def process_event_sns(event: dict) -> None:
     """
     params = get_validated_parameters({})
     scan_components = params["SCAN_COMPONENTS"].split(",")
+    scan_configuration = inspector.build_scan_configuration(
+        params["ECR_SCAN_DURATION"],
+        params["ECR_PULL_DATE_RESCAN_DURATION"],
+        params["ECR_PULL_DATE_RESCAN_MODE"],
+        params["EC2_SCAN_MODE"],
+    )
     for record in event["Records"]:
         record["Sns"]["Message"] = json.loads(record["Sns"]["Message"])
         LOGGER.info({"SNS Record": record})
@@ -535,7 +550,7 @@ def process_event_sns(event: dict) -> None:
                 params["MANAGEMENT_ACCOUNT_ID"],
                 params["CONFIGURATION_ROLE_NAME"],
                 scan_components,
-                params["ECR_SCAN_DURATION"],
+                scan_configuration,
             )
 
 

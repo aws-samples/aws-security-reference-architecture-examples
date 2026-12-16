@@ -147,6 +147,9 @@ Please navigate to the [installing the AWS SRA Solutions](./../../README.md#inst
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_audit_account_id"></a> [audit\_account\_id](#input\_audit\_account\_id) | AWS Account ID of the Control Tower Audit account. | `string` | n/a | yes |
+| <a name="input_ec2_scan_mode"></a> [ec2\_scan\_mode](#input\_ec2\_scan\_mode) | (Optional) EC2 scan mode (EC2\_HYBRID or EC2\_SSM\_AGENT\_BASED). Leave empty to leave the scan mode unchanged. | `string` | `""` | no |
+| <a name="input_ecr_pull_date_rescan_duration"></a> [ecr\_pull\_date\_rescan\_duration](#input\_ecr\_pull\_date\_rescan\_duration) | (Optional) ECR re-scan duration for the image last-in-use or pull date (DAYS\_3, DAYS\_7, DAYS\_14, DAYS\_30, DAYS\_60, DAYS\_90, DAYS\_180). Leave empty to not send this setting. | `string` | `""` | no |
+| <a name="input_ecr_pull_date_rescan_mode"></a> [ecr\_pull\_date\_rescan\_mode](#input\_ecr\_pull\_date\_rescan\_mode) | (Optional) Date the ECR image re-scan duration is measured from (LAST\_IN\_USE\_AT or LAST\_PULL\_DATE). Leave empty to not send this setting. | `string` | `""` | no |
 | <a name="input_ecr_rescan_duration"></a> [ecr\_rescan\_duration](#input\_ecr\_rescan\_duration) | ECR Rescan Duration | `string` | n/a | yes |
 | <a name="input_enabled_regions"></a> [enabled\_regions](#input\_enabled\_regions) | (Optional) Enabled regions (AWS regions, separated by commas). Leave blank to enable all regions. | `string` | `""` | no |
 | <a name="input_home_region"></a> [home\_region](#input\_home\_region) | Name of the Control Tower home region | `string` | n/a | yes |

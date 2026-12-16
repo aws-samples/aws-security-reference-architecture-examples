@@ -86,6 +86,14 @@ The Inspector Organization solution will automate enabling Amazon Inspector by d
 
 - The Inspector delegated administrator is registered within organizations in the `management account` using the Inspector APIs within each provided region.
 - EC2, ECR, Lambda standard and Lambda code scanning is set to be auto-enabled for all associated member accounts (newly associated and newly created accounts)
+- The scan configuration is set in the delegated administrator account with the `UpdateConfiguration` API, which applies it to the member accounts that are
+  not individually configured:
+  - `pEcrRescanDuration`: ECR re-scan duration for the image push date (`LIFETIME` or `DAYS_3` to `DAYS_180`).
+  - `pEcrPullDateRescanDuration` (optional): ECR re-scan duration for the image last-in-use or pull date (`DAYS_3` to `DAYS_180`).
+  - `pEcrPullDateRescanMode` (optional): measure that duration from the image last-in-use date (`LAST_IN_USE_AT`) or last pull date (`LAST_PULL_DATE`).
+  - `pEc2ScanMode` (optional): `EC2_HYBRID` (agent-based and agentless) or `EC2_SSM_AGENT_BASED`.
+  - An optional setting left empty is not sent, as in earlier versions of the solution. The EC2 scan mode is then left unchanged. Inspector can reset an
+    ECR pull date duration that was set in the console to its default when the solution runs without it, so set `pEcrPullDateRescanDuration` to keep a specific value.
 
 #### 1.11 Lambda Layer<!-- omit in toc -->
 
