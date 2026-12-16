@@ -66,12 +66,13 @@ data "aws_iam_policy_document" "iam_policy" {
     actions = ["iam:CreateServiceLinkedRole"]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
     ]
 
     condition {
       test     = "StringLike"
       variable = "iam:AWSServiceName"
-      values   = ["inspector2.amazonaws.com"]
+      values   = ["inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com"]
     }
   }
 
@@ -79,6 +80,7 @@ data "aws_iam_policy_document" "iam_policy" {
     actions = ["iam:PutRolePolicy"]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
     ]
   }
 
@@ -86,6 +88,7 @@ data "aws_iam_policy_document" "iam_policy" {
     actions = ["iam:DeleteServiceLinkedRole"]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
     ]
   }
 }

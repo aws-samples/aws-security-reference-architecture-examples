@@ -17,6 +17,7 @@ Metadata:
           default: General Properties
         Parameters:
           - pSRASolutionName
+          - pTemplateRevision
 
       - Label:
           default: Role Properties
@@ -34,8 +35,17 @@ Metadata:
         default: Inspector Configuration Role Name
       pSRASolutionName:
         default: SRA Solution Name
+      pTemplateRevision:
+        default: Template Revision
 
 Parameters:
+  pTemplateRevision:
+    Default: '1'
+    Description:
+      Revision of this template. The main stack passes a new value when the policies in this template change, so that the StackSet instances of
+      existing deployments are updated (a StackSet is not updated when only the template file in the staging bucket changes). It only sets the
+      sra-template-revision tag on the role.
+    Type: String
   pManagementAccountId:
     AllowedPattern: '^\d{12}$'
     ConstraintDescription: Must be 12 digits
@@ -150,3 +160,5 @@ Resources:
       Tags:
         - Key: sra-solution
           Value: !Ref pSRASolutionName
+        - Key: sra-template-revision
+          Value: !Ref pTemplateRevision

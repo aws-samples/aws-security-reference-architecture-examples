@@ -118,23 +118,32 @@ data "aws_iam_policy_document" "iam" {
     condition {
       test     = "StringLike"
       variable = "iam:AWSServiceName"
-      values   = ["inspector2.amazonaws.com"]
+      values   = ["inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com"]
     }
-    resources = ["arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2"]
+    resources = [
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+    ]
   }
 
   statement {
-    sid       = "AllowPolicyActions"
-    effect    = "Allow"
-    actions   = ["iam:PutRolePolicy"]
-    resources = ["arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2"]
+    sid     = "AllowPolicyActions"
+    effect  = "Allow"
+    actions = ["iam:PutRolePolicy"]
+    resources = [
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+    ]
   }
 
   statement {
-    sid       = "AllowDeleteServiceLinkedRole"
-    effect    = "Allow"
-    actions   = ["iam:DeleteServiceLinkedRole"]
-    resources = ["arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2"]
+    sid     = "AllowDeleteServiceLinkedRole"
+    effect  = "Allow"
+    actions = ["iam:DeleteServiceLinkedRole"]
+    resources = [
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+    ]
   }
 }
 
