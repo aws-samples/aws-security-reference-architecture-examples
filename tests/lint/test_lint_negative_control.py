@@ -155,3 +155,21 @@ def test_path_scoped_lint_settings_are_pinned() -> None:
         if pinned != actual
     }
     assert not changed, f"path-scoped lint settings changed; review them, then update PINNED_* in {Path(__file__).name}: {changed}"
+
+
+# Every other key that can change what gets linted (ruff include/extend-include/force-exclude, flake8 filename,
+# underscore spellings such as per_file_ignores) must be reviewed before it lands, so the config may hold only these keys.
+ALLOWED_RUFF_KEYS = {"line-length", "target-version", "lint"}
+ALLOWED_RUFF_LINT_KEYS = {"select", "ignore", "mccabe", "per-file-ignores", "pydocstyle"}
+ALLOWED_FLAKE8_KEYS = set(['exclude', 'ignore', 'max-line-length', 'max-parameters-amount', 'select'])
+
+
+def test_lint_config_holds_only_reviewed_keys() -> None:
+    ruff = _pyproject()["tool"]["ruff"]
+    flake8 = {key.replace("_", "-") for key in _flake8_config()}
+    unexpected = {
+        "tool.ruff": sorted(set(ruff) - ALLOWED_RUFF_KEYS),
+        "tool.ruff.lint": sorted(set(ruff["lint"]) - ALLOWED_RUFF_LINT_KEYS),
+        "flake8": sorted(flake8 - ALLOWED_FLAKE8_KEYS),
+    }
+    assert not any(unexpected.values()), f"unreviewed lint settings (they can disable linting of aws_sra_examples/): {unexpected}"
