@@ -161,10 +161,13 @@ def test_path_scoped_lint_settings_are_pinned() -> None:
 # underscore spellings such as per_file_ignores) must be reviewed before it lands, so the config may hold only these keys.
 ALLOWED_RUFF_KEYS = {"line-length", "target-version", "lint"}
 ALLOWED_RUFF_LINT_KEYS = {"select", "ignore", "mccabe", "per-file-ignores", "pydocstyle"}
-ALLOWED_FLAKE8_KEYS = set(['exclude', 'ignore', 'max-line-length', 'max-parameters-amount', 'select'])
+ALLOWED_FLAKE8_KEYS = {"exclude", "ignore", "max-line-length", "max-parameters-amount", "select"}
+# CI lints this tree (.github/workflows/static-checking.yml: `ruff check aws_sra_examples`, `flake8 aws_sra_examples`).
+LINTED_TREE = "aws_sra_examples"
 
 
 def test_lint_config_holds_only_reviewed_keys() -> None:
+    """pyproject [tool.ruff] and .flake8 hold only reviewed keys."""
     ruff = _pyproject()["tool"]["ruff"]
     flake8 = {key.replace("_", "-") for key in _flake8_config()}
     unexpected = {
@@ -172,4 +175,35 @@ def test_lint_config_holds_only_reviewed_keys() -> None:
         "tool.ruff.lint": sorted(set(ruff["lint"]) - ALLOWED_RUFF_LINT_KEYS),
         "flake8": sorted(flake8 - ALLOWED_FLAKE8_KEYS),
     }
-    assert not any(unexpected.values()), f"unreviewed lint settings (they can disable linting of aws_sra_examples/): {unexpected}"
+    assert not any(unexpected.values()), f"unreviewed lint settings (they can disable linting of {LINTED_TREE}/): {unexpected}"
+
+
+def _tracked_python_files() -> set[str]:
+    result = subprocess.run(["git", "ls-files", f"{LINTED_TREE}/*.py"], cwd=REPO, capture_output=True, text=True, check=True)
+    files = set(result.stdout.split())
+    assert len(files) > 50, "positive control: git ls-files found too few Python files"
+    return files
+
+
+def test_ruff_lints_every_tracked_python_file() -> None:
+    """The CI ruff command reaches every tracked file, whatever config file (ruff.toml, nested configs) is in play."""
+    result = _run("ruff", "check", "--no-cache", "--show-files", LINTED_TREE)
+    assert result.returncode == 0, result.stderr
+    linted = {str(Path(line.strip()).resolve().relative_to(REPO)) for line in result.stdout.splitlines() if line.strip().endswith(".py")}
+    skipped = sorted(_tracked_python_files() - linted)
+    assert not skipped, f"ruff check {LINTED_TREE} no longer lints: {skipped}"
+
+
+def test_flake8_lints_every_tracked_python_file() -> None:
+    """The CI flake8 command reaches every tracked file, whatever config file (setup.cfg, tox.ini) is in play."""
+    result = _run("flake8", "--benchmark", "--exit-zero", "--select=E999", LINTED_TREE)
+    processed = re.search(r"^(\d+)\s+total files processed", result.stdout, re.MULTILINE)
+    assert processed, result.stdout + result.stderr
+    assert int(processed.group(1)) == len(_tracked_python_files()), f"flake8 {LINTED_TREE} processed {processed.group(1)} files"
+
+
+def test_no_file_level_lint_suppression() -> None:
+    """A file-level `# ruff: noqa` or `# flake8: noqa` silences every rule for that file."""
+    pattern = re.compile(r"^\s*#\s*(ruff|flake8)\s*:\s*noqa\b", re.IGNORECASE | re.MULTILINE)
+    suppressed = sorted(path for path in _tracked_python_files() if pattern.search((REPO / path).read_text()))
+    assert not suppressed, f"file-level lint suppression in: {suppressed}"
