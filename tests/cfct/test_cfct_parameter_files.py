@@ -63,3 +63,29 @@ def test_manifest_resource_files_exist(manifest: Path) -> None:
     templates = manifest.parent.parent / "templates"
     for name in manifest_template_files(manifest):
         assert (templates / name).exists(), f"{manifest}: resource_file templates/{name} does not exist in {templates}"
+
+
+def manifest_parameters(manifest: Path) -> list:
+    """(resource_file, key, value) for every parameter_key/parameter_value pair in the manifest, in file order."""
+    found, resource_file, key = [], "", None
+    for line in manifest.read_text().splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        if match := re.match(r"^\s*resource_file:\s*(\S+)", line):
+            resource_file = match.group(1)
+        elif match := re.match(r"^\s*-?\s*parameter_key:\s*['\"]?([\w-]+)", line):
+            key = match.group(1)
+        elif (match := re.match(r"^\s*parameter_value:\s*(.*?)\s*$", line)) and key:
+            found.append((resource_file, key, match.group(1).strip("'\"")))
+            key = None
+    return found
+
+
+@pytest.mark.parametrize("manifest", MANIFESTS, ids=lambda path: str(path.parent.parent.relative_to(SOLUTIONS)))
+def test_manifest_parameters_exist_and_do_not_blank_ssm_parameters(manifest: Path) -> None:
+    entries = manifest_parameters(manifest)
+    assert entries, f"positive control: no parameters parsed from {manifest}"
+    for resource_file, key, value in entries:
+        parameters = template_parameters(manifest.parent.parent / resource_file)
+        assert key in parameters, f"{manifest}: {key} is not a parameter of {resource_file}"
+        assert not (value == "" and is_ssm_typed(parameters[key])), f"{manifest}: {key} blanks an SSM parameter type in {resource_file}"
