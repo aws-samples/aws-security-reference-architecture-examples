@@ -568,8 +568,6 @@ Resources:
                   - s3:PutBucketAcl
                   - s3:PutBucketObjectLockConfiguration
                   - s3:PutBucketVersioning
-                  - s3:SetBucketEncryption
-                  - s3:PutBucketEncryption
                 Resource: 
                   - "arn:aws:s3:::*"
         - PolicyName: "ssm-access"

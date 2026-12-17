@@ -154,7 +154,6 @@ Resources:
                   - s3:PutBucketOwnershipControls
                   - s3:PutBucketVersioning
                   - s3:ListBucketVersions
-                  - s3:ListObjectVersions
                   - s3:DeleteBucket
                   - s3:DeleteBucketPolicy
                   - s3:DeleteObjectVersion

@@ -445,7 +445,6 @@ Resources:
                 Effect: Allow
                 Action:
                   - sns:Publish
-                  - sns:PublishBatch
                 Resource: !Ref rInspectorOrgTopic
 
         - PolicyName: sra-inspector-org-policy-sqs
