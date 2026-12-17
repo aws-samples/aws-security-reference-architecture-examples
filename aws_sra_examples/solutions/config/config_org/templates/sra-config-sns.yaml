@@ -8,7 +8,7 @@ Description:
   repo, https://github.com/aws-samples/aws-security-reference-architecture-examples (sra-1u3sd7f8h)
 Metadata:
   SRA:
-    Version: 1.0
+    Version: '1.0'
     Order: 2
   AWS::CloudFormation::Interface:
     ParameterGroups:

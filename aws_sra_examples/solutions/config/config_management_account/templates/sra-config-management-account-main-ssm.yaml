@@ -10,7 +10,7 @@ Description:
 
 Metadata:
   SRA:
-    Version: 1.2
+    Version: '1.2'
     Entry: Parameters for deploying solution resolving SSM parameters
     Order: 1
   AWS::CloudFormation::Interface:
@@ -74,7 +74,7 @@ Metadata:
       pFrequency:
         default: Frequency
       pHomeRegion:
-        Description: Control Tower Home Region
+        default: Control Tower Home Region
       pIncludeGlobalResourceTypes:
         default: Include Global Resource Types
       pKmsKeyArn:

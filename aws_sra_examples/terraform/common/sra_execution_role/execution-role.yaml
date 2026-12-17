@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: 2010-09-09
 Description: SRA Terraform Edition Execution IAM Role Creation template (sra-1u3sd7f8f).
 Metadata:
   SRA:
-    Version: 1.0
+    Version: '1.0'
   AWS::CloudFormation::Interface:
     ParameterGroups:
     - Label:

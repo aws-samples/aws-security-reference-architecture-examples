@@ -9,16 +9,16 @@ Description:
   https://github.com/aws-samples/aws-security-reference-architecture-examples (sra-1ssgnse2h)
 Metadata:
   SRA:
-    Version: 1.1
+    Version: '1.1'
     Order: 5
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label:
-          Description: General Properties
+          default: General Properties
         Parameters:
           - pSRASolutionName
       - Label:
-          Description: Control Tower SSM Parameters
+          default: Control Tower SSM Parameters
         Parameters:
           - pAuditAccountId
           - pLogArchiveAccountId
@@ -27,7 +27,7 @@ Metadata:
           - pOrganizationId
           - pHomeRegion
       - Label:
-          Description: Region SSM Parameters
+          default: Region SSM Parameters
         Parameters:
           - pCustomerControlTowerRegions
           - pCustomerControlTowerRegionsWithoutHomeRegion

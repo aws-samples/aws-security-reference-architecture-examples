@@ -7,7 +7,7 @@ Description: This template creates a SSM Patch management solution within an AWS
 
 Metadata:
   SRA:
-    Version: 1.0
+    Version: '1.0'
     Entry: Parameters for deploying the solution resolving SSM parameters
     Order: 1
   AWS::CloudFormation::Interface:
