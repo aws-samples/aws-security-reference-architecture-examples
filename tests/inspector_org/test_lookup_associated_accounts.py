@@ -70,3 +70,38 @@ def test_resource_not_found_is_not_a_member(inspector) -> None:  # noqa: ANN001
     stub.add_client_error("get_member", service_error_code="ResourceNotFoundException", service_message="not found", http_status_code=404)
     with stub:
         assert inspector.lookup_associated_accounts(client, MEMBER_ID) is False
+
+
+def _member(status: str) -> dict:
+    return {"member": {"accountId": MEMBER_ID, "relationshipStatus": status, "delegatedAdminAccountId": "333333333333"}}
+
+
+def test_enabled_member_is_a_member_and_not_reassociated(inspector) -> None:  # noqa: ANN001
+    """An ENABLED member is reported as a member and AssociateMember is not called (the Stubber fails on any unexpected call)."""
+    client, stub = client_and_stub()
+    stub.add_response("get_member", _member("ENABLED"), {"accountId": MEMBER_ID})
+    with stub:
+        assert inspector.lookup_associated_accounts(client, MEMBER_ID) is True
+    stub.assert_no_pending_responses()
+
+
+def test_member_that_is_not_enabled_is_reassociated(inspector) -> None:  # noqa: ANN001
+    """A member whose relationship is not ENABLED is still re-associated (behaviour unchanged by the fix)."""
+    client, stub = client_and_stub()
+    stub.add_response("get_member", _member("REMOVED"), {"accountId": MEMBER_ID})
+    stub.add_response("associate_member", {"accountId": MEMBER_ID}, {"accountId": MEMBER_ID})
+    with stub:
+        assert inspector.lookup_associated_accounts(client, MEMBER_ID) is True
+    stub.assert_no_pending_responses()
+
+
+def test_disable_path_skips_a_non_member_instead_of_raising(inspector, monkeypatch) -> None:  # noqa: ANN001
+    """On delete, a non-member (for example the delegated admin itself) is skipped: no Disable or DisassociateMember call."""
+    client, stub = client_and_stub()
+    stub.add_client_error("get_member", service_error_code="InternalServerException", service_message=NOT_A_MEMBER, http_status_code=500)
+    monkeypatch.setattr(inspector.common, "assume_role", lambda *_args: type("S", (), {"client": lambda *_a, **_k: client})())
+    org = type("O", (), {"list_accounts": lambda *_a, **_k: {"Accounts": [{"Id": MEMBER_ID, "Name": "member"}]}})()
+    monkeypatch.setattr(inspector, "ORG_CLIENT", org)
+    with stub:
+        inspector.disable_inspector_in_associated_member_accounts("333333333333", "role", ["us-east-1"], ["EC2"])
+    stub.assert_no_pending_responses()
