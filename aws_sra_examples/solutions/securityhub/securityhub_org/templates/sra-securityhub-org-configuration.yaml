@@ -156,7 +156,7 @@ Parameters:
   pControlTowerRegionsOnly:
     AllowedValues: [true, false]
     Default: true
-    Description: Only enable in the AWS Control Tower governed regions (set to true for environments without AWS Control Tower)
+    Description: Only enable in the governed regions recorded by AWS Control Tower or, without Control Tower, by the Common Prerequisites solution
     Type: String
   pCreateLambdaLogGroup:
     AllowedValues: ['true', 'false']
