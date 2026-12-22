@@ -132,6 +132,13 @@ def lookup_associated_accounts(inspector2_client: Inspector2Client, account_id: 
         response = inspector2_client.get_member(accountId=account_id)
     except inspector2_client.exceptions.ResourceNotFoundException:
         return False
+    except inspector2_client.exceptions.InternalServerException as e:
+        # GetMember normally reports a non-member as ResourceNotFoundException, but it has also returned this
+        # InternalServerException for one (#316). Treat that message as "not a member"; any other ISE still raises.
+        if "is not an associated member of the current account" in e.response["Error"]["Message"]:
+            return False
+        LOGGER.error(f"Failed to get inspector members. {e}")
+        raise
     except Exception as e:
         LOGGER.error(f"Failed to get inspector members. {e}")
         raise
