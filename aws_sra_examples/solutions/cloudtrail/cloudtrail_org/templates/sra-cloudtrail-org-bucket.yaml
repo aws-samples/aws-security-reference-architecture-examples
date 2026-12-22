@@ -190,8 +190,8 @@ Resources:
               Bool:
                 aws:SecureTransport: 'false'
             Resource:
-              - !Sub arn:${AWS::Partition}:s3:::${rOrgTrailBucket}
-              - !Sub arn:${AWS::Partition}:s3:::${rOrgTrailBucket}/*
+              - !GetAtt [rOrgTrailBucket, Arn]
+              - !Join ['', [!GetAtt [rOrgTrailBucket, Arn], '/*']]
             Principal: '*'
 
           # ----------------------------------------------------------------------------
