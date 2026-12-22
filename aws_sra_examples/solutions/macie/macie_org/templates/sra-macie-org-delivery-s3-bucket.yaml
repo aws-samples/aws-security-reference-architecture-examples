@@ -121,10 +121,10 @@ Resources:
             Action: 's3:*'
             Condition:
               Bool:
-                aws:SecureTransport: false
+                aws:SecureTransport: 'false'
             Resource:
-              - !Sub arn:${AWS::Partition}:s3:::${rMacieOrgDeliveryS3Bucket}
-              - !Sub arn:${AWS::Partition}:s3:::${rMacieOrgDeliveryS3Bucket}/*
+              - !GetAtt [rMacieOrgDeliveryS3Bucket, Arn]
+              - !Join ['', [!GetAtt [rMacieOrgDeliveryS3Bucket, Arn], '/*']]
             Principal: '*'
 
           - Sid: AWSBucketPermissionsCheck

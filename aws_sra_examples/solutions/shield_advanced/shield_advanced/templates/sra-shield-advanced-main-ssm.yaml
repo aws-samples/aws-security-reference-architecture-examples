@@ -293,7 +293,7 @@ Parameters:
   pControlTowerRegionsOnly:
     AllowedValues: ['true', 'false']
     Default: 'true'
-    Description: Only enable in the Control Tower governed regions (set to true for environments without AWS Control Tower)
+    Description: Not used by this solution (its Lambda validates the value but does not filter regions); accepted for consistency with the other SRA solutions
     Type: String
   pCreateLambdaLogGroup:
     AllowedValues: ['true', 'false']

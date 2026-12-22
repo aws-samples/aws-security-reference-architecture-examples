@@ -34,6 +34,8 @@ If you have code to contribute, please fork the repository and create an issue w
 
 GitHub provides additional document on [forking a repository](https://help.github.com/articles/fork-a-repo/).
 
+Before sharing code, please run `poetry run black aws_sra_examples` and `poetry run isort aws_sra_examples`: the CI checks fail on unformatted code.
+
 ## Code of Conduct
 
 This project has adopted the [Amazon Open Source Code of Conduct](https://aws.github.io/code-of-conduct). For more information see the [Code of Conduct FAQ](https://aws.github.io/code-of-conduct-faq) or contact opensource-codeofconduct@amazon.com
@@ -41,7 +43,7 @@ with any additional questions or comments.
 
 ## Security issue notifications
 
-If you discover a potential security issue in this project we ask that you notify AWS/Amazon Security via our [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/). Please do **not** create a public github issue.
+If you discover a potential security issue in this project, please see [SECURITY.md](SECURITY.md) for how to report it. Please do **not** create a public GitHub issue.
 
 ## Licensing
 
