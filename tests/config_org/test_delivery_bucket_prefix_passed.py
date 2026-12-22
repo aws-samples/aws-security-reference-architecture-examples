@@ -28,3 +28,10 @@ def test_configuration_lambda_bucket_name_uses_the_prefix() -> None:
     """The Lambda's S3_BUCKET_NAME is built from the passed prefix (positive control for the test above)."""
     text = (TEMPLATES / "sra-config-org-configuration.yaml").read_text()
     assert "S3_BUCKET_NAME: !Sub ${pConfigOrgDeliveryBucketPrefix}-${pLogArchiveAccountId}-${pHomeRegion}" in text
+
+
+def test_a_bucket_name_change_reruns_the_configuration() -> None:
+    """The custom resource carries S3_BUCKET_NAME, so changing the prefix sends it an Update and existing delivery channels are set again."""
+    resource = file_block(TEMPLATES / "sra-config-org-configuration.yaml", "  rConfigOrgLambdaCustomResource:")
+    index = next(i for i, line in enumerate(resource) if line.strip() == "Properties:")
+    assert values(child_block(resource, index), "S3_BUCKET_NAME") == ["!Sub ${pConfigOrgDeliveryBucketPrefix}-${pLogArchiveAccountId}-${pHomeRegion}"]
