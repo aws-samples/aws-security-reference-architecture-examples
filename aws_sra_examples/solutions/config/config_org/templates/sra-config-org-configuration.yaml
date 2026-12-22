@@ -620,6 +620,9 @@ Resources:
       ALL_SUPPORTED: !Ref pAllSupported
       INCLUDE_GLOBAL_RESOURCE_TYPES: !Ref pIncludeGlobalResourceTypes
       DELIVERY_CHANNEL_NAME: !Ref pDeliveryChannelName
+      # The Lambda reads S3_BUCKET_NAME from its environment; this property makes a prefix change send the
+      # custom resource an Update, so existing delivery channels are configured again with the new bucket.
+      S3_BUCKET_NAME: !Sub ${pConfigOrgDeliveryBucketPrefix}-${pLogArchiveAccountId}-${pHomeRegion}
       FREQUENCY: !FindInMap
           - mSettings
           - FrequencyMap
