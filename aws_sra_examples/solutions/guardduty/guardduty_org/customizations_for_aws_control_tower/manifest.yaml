@@ -30,7 +30,7 @@ resources:
       - parameter_key: pEnableLambdaNetworkLogs
         parameter_value: 'true'
       - parameter_key: pControlTowerRegionsOnly
-        parameter_value: 'false'
+        parameter_value: 'true'
       - parameter_key: pCreateLambdaLogGroup
         parameter_value: 'false'
       - parameter_key: pDisableGuardDuty

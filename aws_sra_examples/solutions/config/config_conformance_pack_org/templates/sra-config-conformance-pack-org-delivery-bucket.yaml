@@ -138,8 +138,8 @@ Resources:
               Bool:
                 aws:SecureTransport: 'false'
             Resource:
-              - !Sub arn:${AWS::Partition}:s3:::${rConformancePackBucket}
-              - !Sub arn:${AWS::Partition}:s3:::${rConformancePackBucket}/*
+              - !GetAtt [rConformancePackBucket, Arn]
+              - !Join ['', [!GetAtt [rConformancePackBucket, Arn], '/*']]
             Principal: '*'
 
 Outputs:

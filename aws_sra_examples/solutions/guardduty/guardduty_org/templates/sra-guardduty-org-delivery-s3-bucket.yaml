@@ -112,8 +112,8 @@ Resources:
             Effect: Deny
             Action: s3:PutObject
             Resource:
-              - !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}
-              - !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}/*
+              - !Sub arn:${AWS::Partition}:s3:::${rGuardDutyDeliveryS3Bucket}
+              - !Sub arn:${AWS::Partition}:s3:::${rGuardDutyDeliveryS3Bucket}/*
             Principal: '*'
             Condition:
               # Each ...IfExists key is true when the key is absent OR its value does not match.
@@ -131,8 +131,8 @@ Resources:
               Bool:
                 aws:SecureTransport: 'false'
             Resource:
-              - !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}
-              - !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}/*
+              - !GetAtt [rGuardDutyDeliveryS3Bucket, Arn]
+              - !Join ['', [!GetAtt [rGuardDutyDeliveryS3Bucket, Arn], '/*']]
             Principal: '*'
 
           - Sid: AWSBucketPermissionsCheck
@@ -141,7 +141,7 @@ Resources:
               - s3:GetBucketAcl
               - s3:GetBucketLocation
               - s3:ListBucket
-            Resource: !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}
+            Resource: !Sub arn:${AWS::Partition}:s3:::${rGuardDutyDeliveryS3Bucket}
             Principal:
               Service:
                 - guardduty.amazonaws.com
@@ -178,7 +178,7 @@ Resources:
             # Not narrowed to AWSLogs/<account-id>/*: CreatePublishingDestination and
             # UpdatePublishingDestination validate access by writing a test object named "AWSLogs/".
             # aws:SourceAccount and aws:SourceArn above restrict writes to the delegated admin's detectors.
-            Resource: !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}/*
+            Resource: !Sub arn:${AWS::Partition}:s3:::${rGuardDutyDeliveryS3Bucket}/*
             Principal:
               Service:
                 - guardduty.amazonaws.com
@@ -201,7 +201,7 @@ Resources:
             Condition:
               StringNotEquals:
                 s3:x-amz-server-side-encryption: aws:kms
-            Resource: !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}/*
+            Resource: !Sub arn:${AWS::Partition}:s3:::${rGuardDutyDeliveryS3Bucket}/*
             Principal:
               Service:
                 - guardduty.amazonaws.com
@@ -224,7 +224,7 @@ Resources:
             Condition:
               StringNotEquals:
                 s3:x-amz-server-side-encryption-aws-kms-key-id: !Sub ${pGuardDutyOrgDeliveryKMSKeyArn}
-            Resource: !Sub arn:aws:s3:::${rGuardDutyDeliveryS3Bucket}/*
+            Resource: !Sub arn:${AWS::Partition}:s3:::${rGuardDutyDeliveryS3Bucket}/*
             Principal:
               Service:
                 - guardduty.amazonaws.com

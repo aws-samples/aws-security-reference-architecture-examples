@@ -126,11 +126,11 @@ Resources:
             Principal: '*'
             Action: s3:*
             Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::${rConfigDeliveryS3Bucket}"
-              - !Sub "arn:${AWS::Partition}:s3:::${rConfigDeliveryS3Bucket}/*"
+              - !GetAtt [rConfigDeliveryS3Bucket, Arn]
+              - !Join ['', [!GetAtt [rConfigDeliveryS3Bucket, Arn], '/*']]
             Condition:
               Bool:
-                aws:SecureTransport: false
+                aws:SecureTransport: 'false'
           - Sid: DenyExternalPrincipals
             Effect: Deny
             Principal: '*'
