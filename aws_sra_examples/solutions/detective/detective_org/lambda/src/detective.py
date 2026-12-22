@@ -6,6 +6,7 @@ Version: 1.0
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 """
+
 from __future__ import annotations
 
 import logging
@@ -252,9 +253,7 @@ def process_batch(  # noqa: CFQ002
     LOGGER.warning(message)
 
 
-def get_detective_member_accounts(
-    detective_client: DetectiveClient, graph_arn: str, next_token: str = EMPTY_STRING, members: list = None
-) -> list:
+def get_detective_member_accounts(detective_client: DetectiveClient, graph_arn: str, next_token: str = EMPTY_STRING, members: list = None) -> list:
     """Get Detective's member accounts with a status of Enabled.
 
     Args:
