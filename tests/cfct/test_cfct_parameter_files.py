@@ -17,9 +17,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cfn_yaml import template_parameters  # noqa: E402
 
-SOLUTIONS = Path(__file__).resolve().parents[2] / "aws_sra_examples" / "solutions"
-PARAMETER_FILES = sorted(SOLUTIONS.rglob("customizations_for_aws_control_tower/parameters/*.json"))
-MANIFESTS = sorted(SOLUTIONS.rglob("customizations_for_aws_control_tower/manifest.yaml"))
+ROOT = Path(__file__).resolve().parents[2] / "aws_sra_examples"
+PARAMETER_FILES = sorted(ROOT.rglob("customizations_for_aws_control_tower/parameters/*.json"))
+MANIFESTS = sorted(ROOT.rglob("customizations_for_aws_control_tower/manifest.yaml"))
 
 
 def is_ssm_typed(definition: list) -> bool:
@@ -58,7 +58,7 @@ def test_parameter_file_does_not_blank_ssm_parameters(parameter_file: Path) -> N
         )
 
 
-@pytest.mark.parametrize("manifest", MANIFESTS, ids=lambda path: str(path.parent.parent.relative_to(SOLUTIONS)))
+@pytest.mark.parametrize("manifest", MANIFESTS, ids=lambda path: str(path.parent.parent.relative_to(ROOT)))
 def test_manifest_resource_files_exist(manifest: Path) -> None:
     templates = manifest.parent.parent / "templates"
     for name in manifest_template_files(manifest):
@@ -81,7 +81,7 @@ def manifest_parameters(manifest: Path) -> list:
     return found
 
 
-@pytest.mark.parametrize("manifest", MANIFESTS, ids=lambda path: str(path.parent.parent.relative_to(SOLUTIONS)))
+@pytest.mark.parametrize("manifest", MANIFESTS, ids=lambda path: str(path.parent.parent.relative_to(ROOT)))
 def test_manifest_parameters_exist_and_do_not_blank_ssm_parameters(manifest: Path) -> None:
     entries = manifest_parameters(manifest)
     assert entries, f"positive control: no parameters parsed from {manifest}"
