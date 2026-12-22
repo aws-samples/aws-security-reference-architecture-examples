@@ -17,11 +17,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cfn_yaml import template_parameters  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2] / "aws_sra_examples"
-TEMPLATES = sorted(path for path in ROOT.rglob("templates/*.yaml") if "AWSTemplateFormatVersion" in path.read_text())
+# 'true' or "true" in a flow-style AllowedValues, or as a block-list item under it.
+STRING_TRUE = re.compile(r"""^\s+(?:AllowedValues:.*|- )(['"])true\1""")
+BARE_BOOLEAN_DEFAULT = re.compile(r"^\s+Default:\s*(?i:true|false)\s*$")
+# Every CloudFormation template, wherever it sits: templates/, the AMI Bakery copies under lambda/src/,
+# and terraform/common/sra_execution_role/.
+TEMPLATES = sorted(path for path in ROOT.rglob("*.yaml") if "AWSTemplateFormatVersion" in path.read_text())
 
 
 def test_templates_found() -> None:
-    assert len(TEMPLATES) > 100
+    assert len(TEMPLATES) >= 114
 
 
 @pytest.mark.parametrize("template", TEMPLATES, ids=lambda path: str(path.relative_to(ROOT)))
@@ -42,6 +47,6 @@ def test_boolean_defaults_are_quoted(template: Path) -> None:
     unquoted = [
         name
         for name, lines in template_parameters(template).items()
-        if any(re.match(r"^\s+AllowedValues:.*'true'", line) for line in lines) and any(re.match(r"^\s+Default:\s*(true|false)\s*$", line) for line in lines)
+        if any(STRING_TRUE.match(line) for line in lines) and any(BARE_BOOLEAN_DEFAULT.match(line) for line in lines)
     ]
     assert not unquoted, f"{template.name}: quote the Default of {unquoted}"
