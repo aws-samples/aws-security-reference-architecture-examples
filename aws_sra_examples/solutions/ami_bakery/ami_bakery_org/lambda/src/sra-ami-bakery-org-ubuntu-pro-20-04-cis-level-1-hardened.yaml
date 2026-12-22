@@ -4,7 +4,7 @@ Description:
 
 Metadata:
   SRA-EC2-ImageBuilder-Ubuntu-Pro-CIS-L1:
-    Version: 1.0
+    Version: '1.0'
     Order: 1
   AWS::CloudFormation::Interface:
     ParameterGroups:

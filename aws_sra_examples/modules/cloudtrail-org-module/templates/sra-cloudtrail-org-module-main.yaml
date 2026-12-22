@@ -7,7 +7,7 @@ Description: Installs the AWS SRA cloudtrail solution.  If needed, the AWS SRA c
 
 Metadata:
   SRA:
-    Version: 1.0
+    Version: '1.0'
     Order: 1
   AWS::CloudFormation::Interface:
     ParameterGroups:

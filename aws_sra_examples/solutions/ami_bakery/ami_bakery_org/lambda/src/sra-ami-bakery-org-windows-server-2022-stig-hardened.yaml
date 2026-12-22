@@ -3,7 +3,7 @@ Description:
   This template creates the EC2 ImageBuilder Pipeline that is able to created the Microsoft Windows Server 2022 English Full Base STIG hardened image.
 Metadata:
   SRA-EC2-ImageBuilder-Microsoft-Windows-Server-2022-STIG:
-    Version: 1.0
+    Version: '1.0'
     Order: 1
   AWS::CloudFormation::Interface:
     ParameterGroups:

@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: 2010-09-09
 Description: SRA StackSet IAM Role Creation.
 Metadata:
   SRA:
-    Version: 1.0
+    Version: '1.0'
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label:
