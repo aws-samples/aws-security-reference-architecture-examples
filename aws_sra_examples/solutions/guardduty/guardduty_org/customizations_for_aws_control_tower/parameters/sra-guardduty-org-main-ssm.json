@@ -37,7 +37,7 @@
     },
     {
         "ParameterKey": "pControlTowerRegionsOnly",
-        "ParameterValue": "false"
+        "ParameterValue": "true"
     },
     {
         "ParameterKey": "pCreateLambdaLogGroup",
