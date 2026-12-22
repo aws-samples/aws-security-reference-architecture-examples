@@ -21,6 +21,9 @@ resource "aws_lambda_invocation" "lambda_invoke" {
       "SNS_TOPIC_ARN" : "${aws_sns_topic.inspector_org_topic.arn}",
       "SCAN_COMPONENTS" : "${var.scan_components}",
       "ECR_SCAN_DURATION" : "${var.ecr_rescan_duration}",
+      "ECR_PULL_DATE_RESCAN_DURATION" : "${var.ecr_pull_date_rescan_duration}",
+      "ECR_PULL_DATE_RESCAN_MODE" : "${var.ecr_pull_date_rescan_mode}",
+      "EC2_SCAN_MODE" : "${var.ec2_scan_mode}",
     }
   })
 
@@ -46,6 +49,9 @@ resource "aws_lambda_invocation" "lambda_disable_invoke" {
       "SNS_TOPIC_ARN" : "${aws_sns_topic.inspector_org_topic.arn}",
       "SCAN_COMPONENTS" : "${var.scan_components}",
       "ECR_SCAN_DURATION" : "${var.ecr_rescan_duration}",
+      "ECR_PULL_DATE_RESCAN_DURATION" : "${var.ecr_pull_date_rescan_duration}",
+      "ECR_PULL_DATE_RESCAN_MODE" : "${var.ecr_pull_date_rescan_mode}",
+      "EC2_SCAN_MODE" : "${var.ec2_scan_mode}",
     }
   })
 

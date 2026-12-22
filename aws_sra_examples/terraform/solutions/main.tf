@@ -170,6 +170,9 @@ module "inspector" {
   organization_id        = var.organization_id
 
   ecr_rescan_duration                  = var.ecr_rescan_duration
+  ecr_pull_date_rescan_duration        = var.ecr_pull_date_rescan_duration
+  ecr_pull_date_rescan_mode            = var.ecr_pull_date_rescan_mode
+  ec2_scan_mode                        = var.ec2_scan_mode
   scan_components                      = var.scan_components
   inspector_control_tower_regions_only = var.inspector_control_tower_regions_only
   disable_inspector                    = var.disable_inspector

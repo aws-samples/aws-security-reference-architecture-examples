@@ -44,6 +44,9 @@ module "inspector_configuration" {
   inspector_control_tower_regions_only = var.inspector_control_tower_regions_only
   enabled_regions                      = var.enabled_regions
   ecr_rescan_duration                  = var.ecr_rescan_duration
+  ecr_pull_date_rescan_duration        = var.ecr_pull_date_rescan_duration
+  ecr_pull_date_rescan_mode            = var.ecr_pull_date_rescan_mode
+  ec2_scan_mode                        = var.ec2_scan_mode
   scan_components                      = var.scan_components
   disable_inspector                    = var.disable_inspector
 }

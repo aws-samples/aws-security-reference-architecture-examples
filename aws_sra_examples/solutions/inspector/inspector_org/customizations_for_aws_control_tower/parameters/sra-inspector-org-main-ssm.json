@@ -42,6 +42,18 @@
   {
     "ParameterKey": "pEcrRescanDuration",
     "ParameterValue": "LIFETIME"
+  },
+  {
+    "ParameterKey": "pEcrPullDateRescanDuration",
+    "ParameterValue": ""
+  },
+  {
+    "ParameterKey": "pEcrPullDateRescanMode",
+    "ParameterValue": ""
+  },
+  {
+    "ParameterKey": "pEc2ScanMode",
+    "ParameterValue": ""
   }
 
 ]

@@ -33,6 +33,12 @@ resources:
         parameter_value: EC2, ECR, LAMBDA, LAMBDA_CODE
       - parameter_key: pEcrRescanDuration
         parameter_value: 'LIFETIME'
+      - parameter_key: pEcrPullDateRescanDuration
+        parameter_value: ''
+      - parameter_key: pEcrPullDateRescanMode
+        parameter_value: ''
+      - parameter_key: pEc2ScanMode
+        parameter_value: ''
     deploy_method: stack_set
     deployment_targets:
       accounts:

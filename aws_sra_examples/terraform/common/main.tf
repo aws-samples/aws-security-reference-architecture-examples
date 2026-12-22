@@ -160,6 +160,9 @@ resource "local_file" "config_file_creation" {
     ########################################################################
     disable_inspector                    = false # set true BEFORE destroy
     ecr_rescan_duration                  = "LIFETIME"
+    ecr_pull_date_rescan_duration        = ""
+    ecr_pull_date_rescan_mode            = ""
+    ec2_scan_mode                        = ""
     scan_components                      = "EC2,ECR,LAMBDA,LAMBDA_CODE"
     inspector_control_tower_regions_only = true
 

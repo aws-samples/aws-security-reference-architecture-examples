@@ -20,12 +20,15 @@ import common
 if TYPE_CHECKING:
     from mypy_boto3_iam import IAMClient
     from mypy_boto3_inspector2 import Inspector2Client, ListDelegatedAdminAccountsPaginator
+    from mypy_boto3_inspector2.literals import Ec2ScanModeType, EcrPullDateRescanDurationType, EcrPullDateRescanModeType, EcrRescanDurationType
     from mypy_boto3_inspector2.type_defs import (
         AssociateMemberResponseTypeDef,
         AutoEnableTypeDef,
         DescribeOrganizationConfigurationResponseTypeDef,
         DisableResponseTypeDef,
         DisassociateMemberResponseTypeDef,
+        EcrConfigurationTypeDef,
+        UpdateConfigurationRequestTypeDef,
     )
     from mypy_boto3_organizations import OrganizationsClient
 
@@ -428,36 +431,63 @@ def enable_inspector2_in_member_accounts(
         enable_inspector2(inspector_delegated_admin_region_client, account["AccountId"], region, scan_components)
 
 
-def set_ecr_scan_duration(
-    region: str, configuration_role_name: str, delegated_admin_account_id: str, ecr_scan_duration: Literal["DAYS_180", "DAYS_30", "LIFETIME"]
-) -> None:
-    """Set the ECR scan duration in the delegated administrator account.
+def build_scan_configuration(
+    ecr_scan_duration: EcrRescanDurationType,
+    ecr_pull_date_rescan_duration: EcrPullDateRescanDurationType | Literal[""] = "",
+    ecr_pull_date_rescan_mode: EcrPullDateRescanModeType | Literal[""] = "",
+    ec2_scan_mode: Ec2ScanModeType | Literal[""] = "",
+) -> UpdateConfigurationRequestTypeDef:
+    """Build the UpdateConfiguration request, leaving out the optional settings that are not set.
+
+    An empty optional setting is not sent, so a deployment that does not set it calls the API exactly as earlier
+    versions of the solution did. `ec2Configuration` is only sent when an EC2 scan mode is set.
 
     Args:
-        configuration_role_name: configuration role name
-        delegated_admin_account_id: delegated admin account id
-        ecr_scan_duration: ecr scan duration
-        region: AWS region
+        ecr_scan_duration: ECR re-scan duration for the image push date
+        ecr_pull_date_rescan_duration: ECR re-scan duration for the image last-in-use or pull date, or "" to not send it
+        ecr_pull_date_rescan_mode: date the pull date re-scan duration is measured from, or "" to not send it
+        ec2_scan_mode: EC2 scan mode, or "" to not send it
 
     Returns:
-        dict: API response
+        UpdateConfiguration keyword arguments
+    """
+    ecr_configuration: EcrConfigurationTypeDef = {"rescanDuration": ecr_scan_duration}
+    if ecr_pull_date_rescan_duration:
+        ecr_configuration["pullDateRescanDuration"] = ecr_pull_date_rescan_duration
+    if ecr_pull_date_rescan_mode:
+        ecr_configuration["pullDateRescanMode"] = ecr_pull_date_rescan_mode
+    request: UpdateConfigurationRequestTypeDef = {"ecrConfiguration": ecr_configuration}
+    if ec2_scan_mode:
+        request["ec2Configuration"] = {"scanMode": ec2_scan_mode}
+    return request
+
+
+def set_scan_configuration(
+    region: str,
+    configuration_role_name: str,
+    delegated_admin_account_id: str,
+    scan_configuration: UpdateConfigurationRequestTypeDef,
+) -> None:
+    """Set the ECR re-scan durations and EC2 scan mode in the delegated administrator account.
+
+    Without an accountId, UpdateConfiguration updates the delegated administrator's configuration and propagates it to the
+    member accounts that have not been individually configured.
+
+    Args:
+        region: AWS region
+        configuration_role_name: configuration role name
+        delegated_admin_account_id: delegated admin account id
+        scan_configuration: UpdateConfiguration keyword arguments from build_scan_configuration
     """
     delegated_admin_session = common.assume_role(configuration_role_name, "sra-enable-inspector", delegated_admin_account_id)
     LOGGER.info(
-        f"creating delegated admin session with ({configuration_role_name}) in account ({delegated_admin_account_id}) to set ecr scan duration"
+        f"creating delegated admin session with ({configuration_role_name}) in account ({delegated_admin_account_id}) to set the scan configuration"
     )
     inspector_delegated_admin_region_client: Inspector2Client = delegated_admin_session.client("inspector2", region)
-    LOGGER.info(f"Setting ECR scan duration in delegated admin account to {ecr_scan_duration} in {region}")
-    LOGGER.info(f"delegated admin client region: {inspector_delegated_admin_region_client.meta.region_name}")
-    LOGGER.info(f"Region: {delegated_admin_session.region_name}")
-    sts_client = delegated_admin_session.client("sts", region_name=region)
-    LOGGER.info(f"caller identity: {sts_client.get_caller_identity()}")
-    configuration_response: dict = inspector_delegated_admin_region_client.update_configuration(
-        ecrConfiguration={"rescanDuration": ecr_scan_duration}
-    )
+    LOGGER.info(f"Setting scan configuration in delegated admin account to {scan_configuration} in {region}")
+    configuration_response: dict = inspector_delegated_admin_region_client.update_configuration(**scan_configuration)
     api_call_details = {"API_Call": "inspector:UpdateConfiguration", "API_Response": configuration_response}
     LOGGER.info(api_call_details)
-    return
 
 
 def disable_inspector2_in_mgmt_and_delegated_admin(

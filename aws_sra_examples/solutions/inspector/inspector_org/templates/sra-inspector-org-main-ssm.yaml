@@ -38,6 +38,9 @@ Metadata:
           - pEnabledRegions
           - pScanComponents
           - pEcrRescanDuration
+          - pEcrPullDateRescanDuration
+          - pEcrPullDateRescanMode
+          - pEc2ScanMode
 
       - Label:
           default: General Lambda Function Properties
@@ -92,6 +95,12 @@ Metadata:
         default: Comma separated list of scan components (EC2, ECR, LAMBDA, LAMBDA_CODE)
       pEcrRescanDuration:
         default: ECR Rescan Duration
+      pEcrPullDateRescanDuration:
+        default: ECR Re-scan Duration for Image Last-in-Use or Pull Date
+      pEcrPullDateRescanMode:
+        default: ECR Image Re-scan Mode
+      pEc2ScanMode:
+        default: EC2 Scan Mode
 
 Parameters:
   pStackSetAdminRole:
@@ -207,9 +216,30 @@ Parameters:
     Description: Lambda Function Logging Level
     Type: CommaDelimitedList
   pEcrRescanDuration:
-    AllowedValues: [LIFETIME, DAYS_30, DAYS_180]
+    AllowedValues: [LIFETIME, DAYS_3, DAYS_7, DAYS_14, DAYS_30, DAYS_60, DAYS_90, DAYS_180]
     Default: LIFETIME
     Description: ECR Rescan Duration
+    Type: String
+  pEcrPullDateRescanDuration:
+    AllowedValues: ['', DAYS_3, DAYS_7, DAYS_14, DAYS_30, DAYS_60, DAYS_90, DAYS_180]
+    Default: ''
+    Description:
+      ECR re-scan duration based on the image last-in-use or last pull date (see pEcrPullDateRescanMode). Leave empty to not send this
+      setting, which keeps the behavior of earlier versions of this solution.
+    Type: String
+  pEcrPullDateRescanMode:
+    AllowedValues: ['', LAST_IN_USE_AT, LAST_PULL_DATE]
+    Default: ''
+    Description:
+      Date that the ECR image re-scan duration is measured from, the image last-in-use date (LAST_IN_USE_AT) or last pull date (LAST_PULL_DATE).
+      Leave empty to not send this setting.
+    Type: String
+  pEc2ScanMode:
+    AllowedValues: ['', EC2_HYBRID, EC2_SSM_AGENT_BASED]
+    Default: ''
+    Description:
+      EC2 scan mode, hybrid (agent-based and agentless) or agent-based only. Leave empty to leave the scan mode unchanged (new Inspector accounts
+      default to hybrid).
     Type: String
 
 Conditions:
@@ -282,6 +312,9 @@ Resources:
           - ','
           - !Ref pScanComponents
         pEcrRescanDuration: !Ref pEcrRescanDuration
+        pEcrPullDateRescanDuration: !Ref pEcrPullDateRescanDuration
+        pEcrPullDateRescanMode: !Ref pEcrPullDateRescanMode
+        pEc2ScanMode: !Ref pEc2ScanMode
       Tags:
         - Key: sra-solution
           Value: !Ref pSRASolutionName

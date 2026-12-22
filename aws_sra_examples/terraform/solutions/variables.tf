@@ -254,6 +254,44 @@ variable "ecr_rescan_duration" {
   description = "ECR Rescan Duration"
   type        = string
   default     = "LIFETIME"
+
+  validation {
+    condition     = contains(["LIFETIME", "DAYS_3", "DAYS_7", "DAYS_14", "DAYS_30", "DAYS_60", "DAYS_90", "DAYS_180"], var.ecr_rescan_duration)
+    error_message = "ecr_rescan_duration must be one of ['LIFETIME', 'DAYS_3', 'DAYS_7', 'DAYS_14', 'DAYS_30', 'DAYS_60', 'DAYS_90', 'DAYS_180']."
+  }
+}
+
+variable "ecr_pull_date_rescan_duration" {
+  description = "(Optional) ECR re-scan duration for the image last-in-use or pull date (DAYS_3, DAYS_7, DAYS_14, DAYS_30, DAYS_60, DAYS_90, DAYS_180). Leave empty to not send this setting."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "DAYS_3", "DAYS_7", "DAYS_14", "DAYS_30", "DAYS_60", "DAYS_90", "DAYS_180"], var.ecr_pull_date_rescan_duration)
+    error_message = "ecr_pull_date_rescan_duration must be one of ['', 'DAYS_3', 'DAYS_7', 'DAYS_14', 'DAYS_30', 'DAYS_60', 'DAYS_90', 'DAYS_180']."
+  }
+}
+
+variable "ecr_pull_date_rescan_mode" {
+  description = "(Optional) Date the ECR image re-scan duration is measured from (LAST_IN_USE_AT or LAST_PULL_DATE). Leave empty to not send this setting."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "LAST_IN_USE_AT", "LAST_PULL_DATE"], var.ecr_pull_date_rescan_mode)
+    error_message = "ecr_pull_date_rescan_mode must be one of ['', 'LAST_IN_USE_AT', 'LAST_PULL_DATE']."
+  }
+}
+
+variable "ec2_scan_mode" {
+  description = "(Optional) EC2 scan mode (EC2_HYBRID or EC2_SSM_AGENT_BASED). Leave empty to leave the scan mode unchanged."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "EC2_HYBRID", "EC2_SSM_AGENT_BASED"], var.ec2_scan_mode)
+    error_message = "ec2_scan_mode must be one of ['', 'EC2_HYBRID', 'EC2_SSM_AGENT_BASED']."
+  }
 }
 
 variable "scan_components" {
