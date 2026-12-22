@@ -9,7 +9,7 @@ resources:
   # Organization shield
   # -----------------------------------------------------------------------------
   - name: sra-security-lake-main-ssm
-    resource_file: templates/sra-security-lake-main-ssm.yaml
+    resource_file: templates/sra-security-lake-org-main-ssm.yaml
     parameters:
       - parameter_key: pSecurityLakeOrgLambdaRoleName
         parameter_value: sra-security-lake-org-lambda

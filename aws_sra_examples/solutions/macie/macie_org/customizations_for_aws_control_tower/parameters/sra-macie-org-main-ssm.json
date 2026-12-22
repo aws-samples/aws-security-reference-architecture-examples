@@ -42,9 +42,5 @@
     {
         "ParameterKey": "pSRAAlarmEmail",
         "ParameterValue": ""
-    },
-    {
-        "ParameterKey": "pSRAStagingS3BucketName",
-        "ParameterValue": ""
     }
 ]
