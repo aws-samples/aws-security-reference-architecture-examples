@@ -147,3 +147,5 @@ def deep_nesting(a: int, b: int, c: int, d: int) -> int:  # C901 (ruff), complex
         elif i > 10:
             total += 7
     return total
+
+LINE_OVER_THE_LIMIT = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"  # E501 (longer than max-line-length = 150)

@@ -54,7 +54,7 @@ EXPECTED_RUFF = {
     *(f"PTH{n}" for n in range(100, 125)),
 }
 # One code per selected flake8 family (.flake8 select).
-EXPECTED_FLAKE8 = {"CFQ002", "DUO138", "E225", "ECE001", "TAE002", "W504"}
+EXPECTED_FLAKE8 = {"CFQ002", "DUO138", "E225", "E501", "ECE001", "TAE002", "W504"}
 # complexipy must fail this function at the configured max-complexity-allowed.
 COMPLEXIPY_FUNCTION = "deep_nesting"
 
@@ -179,7 +179,9 @@ def test_lint_config_holds_only_reviewed_keys() -> None:
 
 
 def _tracked_python_files() -> set[str]:
-    result = subprocess.run(["git", "ls-files", f"{LINTED_TREE}/*.py"], cwd=REPO, capture_output=True, text=True, check=True)
+    """Tracked plus untracked-but-not-ignored files, which is what the linters see on disk (identical in CI's clean checkout)."""
+    command = ["git", "ls-files", "--cached", "--others", "--exclude-standard", f"{LINTED_TREE}/*.py"]
+    result = subprocess.run(command, cwd=REPO, capture_output=True, text=True, check=True)
     files = set(result.stdout.split())
     assert len(files) > 50, "positive control: git ls-files found too few Python files"
     return files
@@ -207,3 +209,15 @@ def test_no_file_level_lint_suppression() -> None:
     pattern = re.compile(r"^\s*#\s*(ruff|flake8)\s*:\s*noqa\b", re.IGNORECASE | re.MULTILINE)
     suppressed = sorted(path for path in _tracked_python_files() if pattern.search((REPO / path).read_text()))
     assert not suppressed, f"file-level lint suppression in: {suppressed}"
+
+
+def test_no_nested_ruff_config() -> None:
+    """No ruff config below the root: ruff applies the closest ruff.toml, .ruff.toml or [tool.ruff] to each
+    file, so a nested one can swap the rule set for its subtree without hiding a single file."""
+    listed = subprocess.run(["git", "ls-files", "*ruff.toml", "*pyproject.toml"], cwd=REPO, capture_output=True, text=True, check=True)
+
+    def is_ruff_config(path: str) -> bool:
+        return path.endswith("ruff.toml") or "[tool.ruff" in (REPO / path).read_text()
+
+    nested = sorted(path for path in listed.stdout.split() if path != "pyproject.toml" and is_ruff_config(path))
+    assert not nested, f"nested ruff config applies its own rules below its folder: {nested}"
