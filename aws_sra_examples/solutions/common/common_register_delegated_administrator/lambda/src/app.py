@@ -7,6 +7,7 @@ Version: 1.1
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 """
+
 from __future__ import annotations
 
 import logging
@@ -120,7 +121,7 @@ def deregister_delegated_administrator(account_id: str, service_principal: str) 
 
 
 def check_parameters(
-    event: Union[CloudFormationCustomResourceCreate, CloudFormationCustomResourceUpdate, CloudFormationCustomResourceDelete]
+    event: Union[CloudFormationCustomResourceCreate, CloudFormationCustomResourceUpdate, CloudFormationCustomResourceDelete],
 ) -> None:
     """Check event for required parameters in the ResourceProperties.
 

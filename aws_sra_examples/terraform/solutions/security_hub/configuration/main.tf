@@ -512,8 +512,8 @@ resource "aws_cloudwatch_event_rule" "organizations_rule" {
   name        = "${var.control_tower_lifecycle_rule_name}-org-update"
   description = "SRA Security Hub Trigger on Organizations update"
   event_pattern = jsonencode({
-    source      = ["aws.organizations"],
-    detail_type = ["AWS API Call via CloudTrail"],
+    source        = ["aws.organizations"],
+    "detail-type" = ["AWS Service Event via CloudTrail", "AWS API Call via CloudTrail"],
     detail = {
       eventSource = ["organizations.amazonaws.com"],
       eventName   = ["AcceptHandshake", "CreateAccountResult"]
@@ -619,8 +619,8 @@ resource "aws_cloudwatch_event_rule" "recorder_start_rule" {
   name        = var.sechub_rule_name
   description = "SRA Security Hub solution Event Bridge Rule for config recorder"
   event_pattern = jsonencode({
-    source      = ["aws.config"],
-    detail_type = ["AWS API Call via CloudTrail"],
+    source        = ["aws.config"],
+    "detail-type" = ["AWS API Call via CloudTrail"],
     detail = {
       eventSource = ["config.amazonaws.com"],
       eventName   = ["StartConfigurationRecorder"]
