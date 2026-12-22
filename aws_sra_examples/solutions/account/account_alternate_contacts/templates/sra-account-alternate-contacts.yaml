@@ -683,7 +683,6 @@ Resources:
                 Effect: Allow
                 Action:
                   - sns:Publish
-                  - sns:PublishBatch
                 Resource: !Ref rAccountAlternateContactsTopic
         - PolicyName: sra-account-alternate-contacts-policy-sqs
           PolicyDocument:

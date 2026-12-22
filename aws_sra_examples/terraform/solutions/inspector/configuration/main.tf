@@ -189,7 +189,7 @@ data "aws_iam_policy_document" "sns" {
   statement {
     sid       = "SNSPublish"
     effect    = "Allow"
-    actions   = ["sns:Publish", "sns:PublishBatch"]
+    actions   = ["sns:Publish"]
     resources = [aws_sns_topic.inspector_org_topic.arn]
   }
 }

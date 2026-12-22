@@ -466,7 +466,6 @@ Resources:
                 Effect: Allow
                 Action:
                   - sns:Publish
-                  - sns:PublishBatch
                 Resource: !Ref rConfigOrgTopic
 
         - PolicyName: sra-config-org-policy-iam

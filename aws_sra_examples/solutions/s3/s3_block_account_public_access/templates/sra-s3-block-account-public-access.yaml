@@ -496,7 +496,6 @@ Resources:
                 Effect: Allow
                 Action:
                   - sns:Publish
-                  - sns:PublishBatch
                 Resource: !Ref rS3BlockAccountPublicAccessTopic
 
         - PolicyName: sra-s3-block-account-public-access-policy-sqs

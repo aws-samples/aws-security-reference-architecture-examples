@@ -436,7 +436,6 @@ Resources:
                 Effect: Allow
                 Action:
                   - sns:Publish
-                  - sns:PublishBatch
                 Resource: !Ref rEC2DefaultEBSEncryptionTopic
 
         - PolicyName: sra-ec2-default-ebs-encryption-policy-sqs

@@ -191,7 +191,7 @@ data "aws_iam_policy_document" "security_hub_org_policy_sns" {
   statement {
     sid       = "SNSPublish"
     effect    = "Allow"
-    actions   = ["sns:Publish", "sns:PublishBatch"]
+    actions   = ["sns:Publish"]
     resources = [aws_sns_topic.securityhub_org_topic.arn]
   }
 }

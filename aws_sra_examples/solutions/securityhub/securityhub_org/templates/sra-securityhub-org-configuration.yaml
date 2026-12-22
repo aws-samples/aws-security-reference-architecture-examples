@@ -507,7 +507,6 @@ Resources:
                 Effect: Allow
                 Action:
                   - sns:Publish
-                  - sns:PublishBatch
                 Resource: !Ref rSecurityHubOrgTopic
 
         - PolicyName: sra-securityhub-org-policy-sqs
