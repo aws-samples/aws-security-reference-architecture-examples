@@ -1,9 +1,10 @@
 """Static checks for the Inspector service-linked role permissions (issue #308).
 
-Inspector creates AWSServiceRoleForAmazonInspector2Agentless when EC2 scanning uses agentless (hybrid) mode, so every role that
-calls inspector2:Enable needs iam:CreateServiceLinkedRole for agentless.inspector2.amazonaws.com. CloudFormation has it since
-8f18b73; this checks Terraform grants the same service-linked roles, and that the StackSet that deploys the configuration role
-passes pTemplateRevision so existing deployments receive policy changes.
+Inspector creates its service-linked roles on behalf of the caller of Enable and EnableDelegatedAdminAccount: the base role,
+AWSServiceRoleForAmazonInspector2Agentless (agentless/hybrid EC2 scanning) and AWSServiceRoleForAmazonInspector2Ami (machine image
+scanning). EnableDelegatedAdminAccount now attempts all three and fails with AccessDenied if any one is not allowed, even when only
+ECR scanning is selected. This checks CloudFormation and Terraform grant the same three roles, and that the StackSet that deploys the
+configuration role passes pTemplateRevision so existing deployments receive policy changes.
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ SLR_ACTIONS = ("iam:CreateServiceLinkedRole", "iam:PutRolePolicy", "iam:DeleteSe
 EXPECTED_ROLES = {
     "inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
     "agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+    "ami.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Ami",
 }
+EXPECTED_SERVICE_NAMES = {"inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com", "ami.inspector2.amazonaws.com"}
 PAIRS = [
     ("sra-inspector-org-configuration.yaml", "  rInspectorOrgLambdaRole:", "configuration"),
     ("sra-inspector-org-configuration-role.yaml", "  rConfigurationRole:", "configuration_role"),
@@ -44,8 +47,10 @@ def roles(text: str) -> set:
     return set(re.findall(r"aws-service-role/([\w.]+/\w+)", text))
 
 
-def service_names(text: str) -> set:
-    return set(re.findall(r"\b((?:agentless\.)?inspector2\.amazonaws\.com)\b", text))
+def cfn_service_names(statement: str) -> set:
+    """Service names listed under the iam:AWSServiceName condition (bare list items, not the !Sub role ARNs)."""
+    condition = statement.split("iam:AWSServiceName:", 1)[1].split("Resource:", 1)[0]
+    return set(re.findall(r"^\s+- ([\w.-]+\.amazonaws\.com)\s*$", condition, re.M))
 
 
 @pytest.mark.parametrize(("template", "header", "module"), PAIRS, ids=[pair[2] for pair in PAIRS])
@@ -63,8 +68,8 @@ def test_service_linked_role_resources_match(template: str, header: str, module:
     assert len(tf) == 1, f"terraform {module}: expected one statement for {action}"
     assert roles("\n".join(tf_hcl.list_values(tf[0], "resources"))) == EXPECTED_ROLES, f"terraform {module}: {action} resources"
     if action == "iam:CreateServiceLinkedRole":
-        assert service_names(cfn[0]) == {"inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com"}, f"{template}: iam:AWSServiceName"
-        assert service_names(tf[0]) == {"inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com"}, f"terraform {module}: iam:AWSServiceName"
+        assert cfn_service_names(cfn[0]) == EXPECTED_SERVICE_NAMES, f"{template}: iam:AWSServiceName"
+        assert set(tf_hcl.list_values(tf[0], "values")) == EXPECTED_SERVICE_NAMES, f"terraform {module}: iam:AWSServiceName"
 
 
 def test_configuration_role_stackset_passes_template_revision() -> None:

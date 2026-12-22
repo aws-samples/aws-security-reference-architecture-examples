@@ -118,11 +118,12 @@ data "aws_iam_policy_document" "iam" {
     condition {
       test     = "StringLike"
       variable = "iam:AWSServiceName"
-      values   = ["inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com"]
+      values   = ["inspector2.amazonaws.com", "agentless.inspector2.amazonaws.com", "ami.inspector2.amazonaws.com"]
     }
     resources = [
       "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
       "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/ami.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Ami",
     ]
   }
 
@@ -133,6 +134,7 @@ data "aws_iam_policy_document" "iam" {
     resources = [
       "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
       "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/ami.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Ami",
     ]
   }
 
@@ -143,6 +145,7 @@ data "aws_iam_policy_document" "iam" {
     resources = [
       "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
       "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/agentless.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Agentless",
+      "arn:${local.partition}:iam::${local.current_account}:role/aws-service-role/ami.inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2Ami",
     ]
   }
 }
