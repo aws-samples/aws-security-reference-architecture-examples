@@ -62,7 +62,7 @@ Resources:
                 - ssm.amazonaws.com
       Path: "/service-role/"
       ManagedPolicyArns:
-        - !Sub arn:${AWS::Partition}:iam::${AWS::Partition}:policy/AmazonSSMManagedEC2InstanceDefaultPolicy
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedEC2InstanceDefaultPolicy
       Tags:
         - Key: sra-solution
           Value: !Ref pSRASolutionName

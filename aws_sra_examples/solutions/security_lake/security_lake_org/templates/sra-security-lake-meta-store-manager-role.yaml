@@ -54,7 +54,7 @@ Resources:
           Action: sts:AssumeRole
       Path: '/service-role/'
       ManagedPolicyArns:
-      - !Sub arn:${AWS::Partition}:iam::${AWS::Partition}:policy/service-role/AmazonSecurityLakeMetaStoreManager
+      - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonSecurityLakeMetaStoreManager
       Policies:
         - PolicyName: sra-security-lake-org-kms-policy
           PolicyDocument:

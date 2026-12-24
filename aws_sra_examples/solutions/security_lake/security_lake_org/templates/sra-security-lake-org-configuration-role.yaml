@@ -95,7 +95,7 @@ Resources:
                 - !Sub arn:${AWS::Partition}:iam::${pManagementAccountId}:root
       Path: '/'
       ManagedPolicyArns: 
-        - !Sub arn:${AWS::Partition}:iam::${AWS::Partition}:policy/AmazonSecurityLakeAdministrator 
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSecurityLakeAdministrator 
       Policies:
         - PolicyName: sra-security-lake-org-policy-lakeformation
           PolicyDocument:
