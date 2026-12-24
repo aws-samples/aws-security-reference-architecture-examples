@@ -437,7 +437,7 @@ Resources:
         - Key: sra-solution
           Value: !Ref pSRASolutionName
       ManagedPolicyArns: 
-        - !Sub arn:${AWS::Partition}:iam::${AWS::Partition}:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
   rBedrockGuardrailsLambdaFunction:
     Type: AWS::Lambda::Function
