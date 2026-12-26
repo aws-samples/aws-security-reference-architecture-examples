@@ -18,7 +18,7 @@ resources:
       - parameter_key: pEnableRemediation
         parameter_value: 'false'
       - parameter_key: pInternalNetCIDR
-        parameter_value: ''
+        parameter_value: '192.168.1.0/24'
       - parameter_key: pLambdaLogGroupKmsKey
         parameter_value: ''
       - parameter_key: pLambdaLogGroupRetention

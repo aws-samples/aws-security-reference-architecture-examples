@@ -6,7 +6,7 @@ version: 2021-03-15
 # Control Tower Custom Resources (Service Control Policies or CloudFormation)
 resources:
   # -----------------------------------------------------------------------------
-  # Organization shield
+  # Organization Security Lake
   # -----------------------------------------------------------------------------
   - name: sra-security-lake-main-ssm
     resource_file: templates/sra-security-lake-org-main-ssm.yaml
@@ -34,8 +34,6 @@ resources:
       - parameter_key: pWafLogs
         parameter_value: ''
       - parameter_key: pRoute53Logs
-        parameter_value: ALL
-      - parameter_key: pVpcFlowLogs
         parameter_value: ALL
       - parameter_key: pOrgConfigurationSources
         parameter_value: ROUTE53,VPC_FLOW,SH_FINDINGS,CLOUD_TRAIL_MGMT,LAMBDA_EXECUTION,EKS_AUDIT
